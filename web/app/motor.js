@@ -268,7 +268,10 @@ const Motor = (() => {
     // justo antes (t: el instante de ese paso).
     _resync(mutate) {
       if (!this.playing) { if (mutate) mutate(null); return; }
-      const first = this.queue[0];
+      // El primer paso que todavía no empezó a sonar: la pantalla va un poco atrasada (outputLatency),
+      // así que el primero de la cola puede estar sonando ya, y volver a programarlo lo duplicaría.
+      const now = this.ctx.currentTime;
+      const first = this.queue.find(e => e.time > now + 0.005);
       if (first) {
         this._discardFrom(first.time);
         this.next = { row: first.row, step: first.step };
