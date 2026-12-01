@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sampler Autómata</title>
+<link rel="stylesheet" href="estilo.css?v=8">
+</head>
+<body>
+<div class="stage">
+  <nav class="rail">
+    <div class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="ico toggle on" id="score-toggle"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><circle cx="8" cy="10" r="1.6"/><circle cx="15" cy="14" r="1.6"/></svg>Partitura</div>
+    <div class="sep"></div>
+    <div class="ico" data-p="leyes"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 17.5h7M17.5 14v7"/></svg>Leyes</div>
+    <div class="ico" data-p="instr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Instrum.</div>
+    <div class="ico" data-p="mixer"><svg viewBox="0 0 24 24"><path d="M6 3v18M12 3v18M18 3v18"/><rect x="4" y="13" width="4" height="3"/><rect x="10" y="7" width="4" height="3"/><rect x="16" y="15" width="4" height="3"/></svg>Mixer</div>
+    <div class="ico" data-p="voz" id="voz-ico"><svg viewBox="0 0 24 24"><path d="M2 12h2l2-6 3 12 3-14 3 16 3-10 2 4h2"/></svg>Voz</div>
+    <div class="ico rec" data-p="grabar" id="rec-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Grabar</div>
+    <div class="spacer"></div>
+    <div class="ico" id="about-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Acerca</div>
+  </nav>
+
+  <section class="center" id="center">
+    <div class="corner" id="corner"></div>
+    <div class="board" id="board">
+      <canvas class="grid" id="grid"></canvas>
+      <div class="score" id="score"></div>
+    </div>
+
+    <aside class="drawer" id="drawer" style="display:none">
+      <h3><span id="dtitle">Instrumentos</span> <span id="close">✕</span></h3>
+
+      <!-- Leyes: cómo nace y muere una casilla -->
+      <div class="panel" data-panel="leyes" data-title="Leyes">
+        <div class="opts" id="laws"></div>
+        <table class="law" id="law-table"></table>
+      </div>
+
+      <!-- Mixer: un fader por canal -->
+      <div class="panel" data-panel="mixer" data-title="Mixer">
+        <div class="faders" id="faders"></div>
+        <div class="field"><span class="flab">Salida de audio</span><span class="smp">Predeterminada del sistema <span>▼</span></span></div>
+      </div>
+
+      <!-- Voz: un sample largo que los instrumentos modifican -->
+      <div class="panel" data-panel="voz" data-title="Voz">
+        <div class="vrow"><select class="smp grow" id="vsel"></select><span class="tg" id="von" style="--c: var(--voz)"></span></div>
+        <canvas id="vwave" class="vwave"></canvas>
+        <div class="fxc" style="--c: var(--kick)">
+          <div class="fxh"><span><span class="ar">Kick</span> → pitch</span><span class="tg" data-fx="kick"></span></div>
+          <div class="fxb"><span>En cada golpe, <b id="vst">-5</b> semitonos</span>
+            <span class="mini" id="vstslider"><i></i></span><span class="lim"><span>-12</span><span>0</span><span>+12</span></span></div>
+        </div>
+        <div class="fxc" style="--c: var(--snare)">
+          <div class="fxh"><span><span class="ar">Snare</span> → stutter</span><span class="tg" data-fx="snare"></span></div>
+          <div class="fxb">Repite el fragmento tantas veces como casillas tiene el hueco.</div>
+        </div>
+        <div class="fxc" style="--c: var(--hihat)">
+          <div class="fxh"><span><span class="ar">Hihat</span> → salto</span><span class="tg" data-fx="hihat"></span></div>
+          <div class="fxb"><span>Cada golpe lee desde otro lugar. Después:</span>
+            <div class="seg2" id="vmode"><span data-sigue="0">Vuelve</span><span data-sigue="1">Sigue</span></div></div>
+        </div>
+        <input type="file" id="vfile" accept=".wav,audio/wav,audio/*" hidden>
+      </div>
+
+      <!-- Grabar: mezcla o pistas, y las tomas para descargar -->
+      <div class="panel" data-panel="grabar" data-title="Grabar">
+        <div class="seg2 wide" id="recmode"><span data-multi="0">Mezcla</span><span data-multi="1">Pistas</span></div>
+        <button class="recbig" id="recbtn"><i></i> <span id="rectext">Grabar</span></button>
+        <div class="flab">Tomas de esta sesión</div>
+        <div id="takes"></div>
+        <p class="hint">Las tomas quedan en esta pestaña mientras no se cierre o actualice.</p>
+      </div>
+
+      <div class="panel" data-panel="instr" data-title="Instrumentos">
+        <div id="cards"></div>
+        <input type="file" id="file" accept=".wav,audio/wav,audio/*" hidden>
+      </div>
+    </aside>
+
+    <section class="aboutwin" id="aboutwin">
+      <h3><span>Acerca de</span> <span id="aclose">✕</span></h3>
+      <div class="abscroll"><div id="about"></div></div>
+    </section>
+
+    <div class="dock">
+      <button class="play" id="play">▶</button>
+      <button class="dbtn" id="stop">■</button>
+      <button class="dbtn" id="up">↑</button><button class="dbtn" id="down">↓</button>
+      <button class="dbtn" id="prev">←</button><button class="dbtn" id="next">→</button>
+      <span class="bits" id="bits"></span>
+      <button class="dbtn" id="rand">R</button><button class="dbtn" id="clear">L</button>
+      <span class="glab">grilla</span><div class="seg" id="sizes"><span data-n="8">8</span><span data-n="64">64</span></div>
+    </div>
+  </section>
+
+  <aside class="meters">
+    <div class="bpm"><span id="bpm">120</span><small>BPM</small></div>
+    <div class="vslider" id="bpm-slider"><i></i></div>
+    <div class="lv">
+      <span style="--c: var(--kick)"><i id="m-kick"></i></span>
+      <span style="--c: var(--snare)"><i id="m-snare"></i></span>
+      <span style="--c: var(--hihat)"><i id="m-hihat"></i></span>
+      <span style="--c: var(--voz)"><i id="m-voz"></i></span>
+    </div>
+  </aside>
+</div>
+
+<div class="startup" id="startup">
+  <div class="startbox">
+    <h3>Sampler Autómata</h3>
+    <p>Un secuenciador basado en autómatas celulares.</p>
+    <p class="hint">Este instrumento lleva algunos nombres y categorías propios de las cajas de ritmos y secuenciadores clásicos. No les hagas caso, es mejor explorar y expandir sus posibilidades.</p>
+    <p class="hint">Tanto el código en Python como el patch en Pure Data están públicos en el <a href="https://github.com/xielcastelar/sampler-automata" target="_blank" rel="noopener">repositorio de GitHub</a>.</p>
+    <button class="recbig" id="go">▶ Empezar</button>
+  </div>
+</div>
+
+<script src="automata.js?v=8"></script>
+<script src="voz.js?v=8"></script>
+<script src="grabar.js?v=8"></script>
+<script src="motor.js?v=8"></script>
+<script src="dibujo.js?v=8"></script>
+<script src="acerca.js?v=8"></script>
+<script src="interfaz.js?v=8"></script>
+</body>
+</html>

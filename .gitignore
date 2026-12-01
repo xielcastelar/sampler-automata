@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Grabaciones (pesan mucho para el repositorio)
+grabaciones/
+
+# Configuración de cada computadora (salida de audio elegida, ruta de Pd)
+configuracion.json
+
+# Preferencias de cada computadora (se recuerdan entre sesiones)
+preferencias.json
+preferencias.json.tmp
