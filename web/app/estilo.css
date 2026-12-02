@@ -1,17 +1,14 @@
-/* Estética del programa de escritorio: negro puro, líneas blancas de 1 px,
-   esquinas rectas, títulos en franja blanca y letra monoespaciada. */
 :root {
   --bg: #000; --text: #fff; --dim: rgb(130,130,130); --sep: rgb(40,40,40);
   --kick: rgb(255,60,60); --snare: rgb(60,150,255); --hihat: rgb(150,255,170); --voz: rgb(255,170,0);
   --mono: "Courier New", Courier, monospace;
-  --drawer: 0px;            /* lo que ocupa el cajón abierto a la izquierda */
+  --drawer: 0px;
 }
 * { box-sizing: border-box; border-radius: 0; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px var(--mono); overflow: hidden; }
 button { font-family: var(--mono); }
 .stage { position: fixed; inset: 0; display: grid; grid-template-columns: 76px 1fr 84px; }
 
-/* ---- Riel izquierdo: botones como los del programa (pulsado = blanco) ---- */
 .rail { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 0; border-right: 1px solid #fff; z-index: 3; background: var(--bg); }
 .logo { width: 36px; height: 36px; display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; border: 1px solid #fff; }
 .logo i { background: #fff; margin: 2px; } .logo i:nth-child(2n) { background: none; }
@@ -22,7 +19,6 @@ button { font-family: var(--mono); }
 .rail .sep { width: 58px; height: 1px; background: var(--sep); margin: 4px 0; }
 .rail .spacer { flex: 1; }
 
-/* ---- Centro: matriz y, a su derecha, la partitura con su mismo alto ---- */
 .center { position: relative; min-width: 0; --drawer: 0px; }
 .center.open { --drawer: 348px; }
 .corner { position: absolute; top: 14px; left: var(--drawer); right: 0; text-align: center; font: 14px var(--mono); color: var(--dim); white-space: pre; transition: left .2s; }
@@ -53,7 +49,6 @@ canvas.grid { width: var(--s); height: var(--s); display: block; cursor: crossha
 .vfx { font: bold 12px var(--mono); color: var(--voz); text-align: center; line-height: 1.1; }
 .playhead { position: absolute; top: 0; bottom: 0; border: 2px solid var(--voz); background: rgba(255,170,0,.08); pointer-events: none; }
 
-/* ---- Cajón: un cuadro con título en franja blanca ---- */
 .drawer { position: absolute; top: 20px; left: 20px; bottom: 92px; width: 320px; background: var(--bg);
           border: 1px solid #fff; display: flex; flex-direction: column; overflow: auto; z-index: 2; }
 .drawer h3, .aboutwin h3 { margin: 0; height: 30px; flex: none; padding: 0 12px; background: #fff; color: #000; font: bold 18px var(--mono);
@@ -72,11 +67,9 @@ canvas.grid { width: var(--s); height: var(--s); display: block; cursor: crossha
 .tg::after { content: ""; position: absolute; right: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: #000; }
 .hint { font-size: 13px; color: var(--dim); margin: 0; line-height: 1.45; }
 .hint b { color: #fff; font-weight: normal; }
-/* Selector desplegable: caja blanca con triángulo lleno */
 .smp { display: flex; justify-content: space-between; align-items: center; border: 1px solid #fff; background: #000; padding: 3px 8px; font: 14px var(--mono); }
 .smp span { font-size: 11px; }
 
-/* Leyes: el selector abierto, como en el programa */
 .opts { display: flex; flex-direction: column; }
 .opt { border: 1px solid #fff; margin-top: -1px; padding: 5px 10px; display: flex; flex-direction: column; gap: 1px; cursor: pointer; }
 .opt b { font-weight: normal; }
@@ -87,7 +80,6 @@ table.law th { color: var(--dim); font-weight: normal; text-align: left; padding
 table.law th + th, table.law td + td { border-left: 1px solid #fff; }
 table.law td { padding: 3px 6px; }
 
-/* Mixer: faders como el deslizador del programa (riel gris, tramo lleno, perilla redonda) */
 .faders { display: flex; justify-content: space-between; gap: 6px; padding: 4px 2px 0; }
 .fd { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 13px; flex: 1; }
 .fd .fv { font-weight: bold; }
@@ -100,7 +92,6 @@ table.law td { padding: 3px 6px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .flab { font-size: 13px; color: var(--dim); }
 
-/* Voz */
 .vrow { display: flex; gap: 10px; align-items: center; } .grow { flex: 1; }
 .ghost { background: #000; border: 1px solid #fff; color: #fff; padding: 6px 8px; font: 14px var(--mono); cursor: pointer; text-align: left; }
 .vwave { cursor: pointer; width: 100%; height: 64px; display: block; border: 1px solid #fff; }
@@ -116,14 +107,12 @@ table.law td { padding: 3px 6px; }
 .seg2 span { padding: 4px 12px; } .seg2 span + span { border-left: 1px solid #fff; } .seg2 .on { background: #fff; color: #000; }
 .seg2.wide { align-self: stretch; } .seg2.wide span { flex: 1; text-align: center; padding: 6px; }
 
-/* Grabar: el botón del programa */
 .recbig { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; border: 1px solid #fff;
           background: #000; color: #fff; font: 20px var(--mono); cursor: pointer; }
 .recbig i { width: 16px; height: 16px; border-radius: 50%; background: var(--kick); }
 .take { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; border-bottom: 1px solid var(--sep); padding: 6px 0; }
 .take a { color: var(--voz); cursor: pointer; }
 
-/* ---- Acerca de: una ventana grande, como la del programa ---- */
 .aboutwin { position: absolute; top: 20px; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(980px, 100% - 40px);
             background: var(--bg); border: 1px solid #fff; display: none; flex-direction: column; z-index: 6; }
 .aboutwin.on { display: flex; }
@@ -141,7 +130,6 @@ table.law td { padding: 3px 6px; }
 .ab-table td + td { border-left: 1px solid var(--dim); }
 .ab-note { font: italic 13px/18px var(--mono); color: var(--dim); margin: -8px 0 16px; }
 
-/* ---- Riel derecho: velocidad y niveles ---- */
 .meters { border-left: 1px solid #fff; display: flex; flex-direction: column; align-items: center; padding: 20px 0 92px; gap: 14px; z-index: 3; background: var(--bg); }
 .meters .bpm { font: bold 24px var(--mono); text-align: center; line-height: 1; }
 .meters .bpm small { display: block; font-size: 12px; font-weight: normal; color: var(--dim); margin-top: 4px; }
@@ -153,7 +141,6 @@ table.law td { padding: 3px 6px; }
 .lv span { width: 8px; border: 1px solid var(--dim); position: relative; overflow: hidden; }
 .lv span i { position: absolute; bottom: 0; left: 0; right: 0; background: var(--c); transition: height .25s ease-out; }
 
-/* ---- Transporte: una barra rectangular ---- */
 .dock { position: absolute; left: calc(var(--drawer) + (100% - var(--drawer)) / 2); bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
         background: var(--bg); border: 1px solid #fff; padding: 7px; z-index: 4; white-space: nowrap; transition: left .2s; }
 .play { width: 54px; height: 40px; background: #fff; color: #000; border: 1px solid #fff; font-size: 16px; cursor: pointer; }
@@ -165,12 +152,10 @@ table.law td { padding: 3px 6px; }
 .seg span { padding: 3px 12px; } .seg span + span { border-left: 1px solid #fff; }
 .seg .on { background: #fff; color: #000; }
 
-/* ---- Celular: todo en una columna (lectura, matriz, partitura, transporte, BPM y grilla, botones) ---- */
 @media (max-width: 700px) {
   .stage { display: flex; flex-direction: column; }
   .center { order: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 0;
             --drawer: 0px;
-            /* la matriz: todo el ancho, o lo que deja libre el resto de la columna */
             --s: min(100vw - 8px, 100vh - 330px); --s: min(100vw - 8px, 100dvh - 330px); }
   .center:has(.board.no-score) { --s: min(100vw - 8px, 100vh - 222px); --s: min(100vw - 8px, 100dvh - 222px); }
   .center.open, .center.open:has(.board.no-score) { --s: min(100vw - 8px, 100vh - 380px); --s: min(100vw - 8px, 100dvh - 380px); }
@@ -192,7 +177,6 @@ table.law td { padding: 3px 6px; }
   .dock .play { flex: 1.4; }
   .dock .bits { display: none; }
 
-  /* BPM y grilla: una franja con el deslizador acostado */
   .meters { flex-direction: row; align-items: center; gap: 12px; padding: 0 12px; height: 48px; flex: none; border-left: none; border-top: 1px solid #fff; }
   .meters .bpm { display: flex; align-items: baseline; gap: 6px; font-size: 20px; min-width: 76px; }
   .meters .bpm small { margin: 0; }
@@ -207,7 +191,6 @@ table.law td { padding: 3px 6px; }
   .ico { flex: 1; min-width: 0; width: auto; height: 46px; font-size: 9px; letter-spacing: -.4px; overflow: hidden; }
   .rail .logo, .rail .spacer, .rail .sep { display: none; }
 
-  /* el cajón ocupa lo que hay debajo de la matriz; el BPM vuelve al cerrarlo */
   .drawer { left: 0; right: 0; width: auto; top: calc(44px + var(--s)); bottom: 0; border-width: 1px 0 0; }
   .center.open .score, .center.open .dock { display: none; }
   .stage:has(.center.open) .meters { display: none; }
@@ -216,7 +199,6 @@ table.law td { padding: 3px 6px; }
   .abscroll { padding: 12px 14px; }
 }
 
-/* ---- Controles de verdad ---- */
 select.smp { appearance: none; -webkit-appearance: none; color: #fff; cursor: pointer; width: 100%; padding-right: 24px;
              background: #000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M0 0h10L5 7z' fill='%23fff'/%3E%3C/svg%3E") no-repeat right 8px center; }
 select.smp option { background: #000; color: #fff; }
@@ -231,7 +213,6 @@ button:disabled { opacity: .4; cursor: default; }
 .dbtn:active, .play:active { background: #fff; color: #000; }
 .lv span i { height: 4%; }
 
-/* Pantalla de inicio: el audio arranca con el primer clic */
 .startup { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: grid; place-items: center; z-index: 10; }
 .startbox { width: min(460px, 100vw - 32px); border: 1px solid #fff; background: #000; }
 .startbox h3 { margin: 0; height: 30px; padding: 0 12px; background: #fff; color: #000; font: bold 18px var(--mono); display: flex; align-items: center; }
@@ -239,7 +220,6 @@ button:disabled { opacity: .4; cursor: default; }
 .startbox p:first-of-type { color: var(--voz); }
 .startbox .recbig { margin: 18px 16px 16px; width: calc(100% - 32px); }
 
-/* Voz */
 .mini { cursor: ew-resize; touch-action: none; border: solid transparent; border-width: 10px 0; background-clip: content-box; box-sizing: content-box; margin: -4px 9px 0; }
 .ico { position: relative; }
 .ico.vozon::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--voz); }
@@ -248,7 +228,6 @@ button:disabled { opacity: .4; cursor: default; }
 .seg2 span { cursor: pointer; }
 .score .vz.on { opacity: 1; }
 
-/* Grabar */
 .recbig.on { background: var(--kick); color: #000; border-color: var(--kick); }
 .recbig.on i { background: #000; border-radius: 0; }
 .ico.rec.recording { background: var(--kick); color: #000; }

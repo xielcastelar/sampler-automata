@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sampler Autómata</title>
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 </head>
 <body>
 <div class="stage">
@@ -31,19 +31,16 @@
     <aside class="drawer" id="drawer" style="display:none">
       <h3><span id="dtitle">Instrumentos</span> <span id="close">✕</span></h3>
 
-      <!-- Leyes: cómo nace y muere una casilla -->
       <div class="panel" data-panel="leyes" data-title="Leyes">
         <div class="opts" id="laws"></div>
         <table class="law" id="law-table"></table>
       </div>
 
-      <!-- Mixer: un fader por canal -->
       <div class="panel" data-panel="mixer" data-title="Mixer">
         <div class="faders" id="faders"></div>
         <div class="field"><span class="flab">Salida de audio</span><span class="smp">Predeterminada del sistema <span>▼</span></span></div>
       </div>
 
-      <!-- Voz: un sample largo que los instrumentos modifican -->
       <div class="panel" data-panel="voz" data-title="Voz">
         <div class="vrow"><select class="smp grow" id="vsel"></select><span class="tg" id="von" style="--c: var(--voz)"></span></div>
         <canvas id="vwave" class="vwave"></canvas>
@@ -64,7 +61,6 @@
         <input type="file" id="vfile" accept=".wav,audio/wav,audio/*" hidden>
       </div>
 
-      <!-- Grabar: mezcla o pistas, y las tomas para descargar -->
       <div class="panel" data-panel="grabar" data-title="Grabar">
         <div class="seg2 wide" id="recmode"><span data-multi="0">Mezcla</span><span data-multi="1">Pistas</span></div>
         <button class="recbig" id="recbtn"><i></i> <span id="rectext">Grabar</span></button>
@@ -117,12 +113,12 @@
   </div>
 </div>
 
-<script src="automata.js?v=10"></script>
-<script src="voz.js?v=10"></script>
-<script src="grabar.js?v=10"></script>
-<script src="motor.js?v=10"></script>
-<script src="dibujo.js?v=10"></script>
-<script src="acerca.js?v=10"></script>
-<script src="interfaz.js?v=10"></script>
+<script src="automata.js?v=11"></script>
+<script src="voz.js?v=11"></script>
+<script src="grabar.js?v=11"></script>
+<script src="motor.js?v=11"></script>
+<script src="dibujo.js?v=11"></script>
+<script src="acerca.js?v=11"></script>
+<script src="interfaz.js?v=11"></script>
 </body>
 </html>

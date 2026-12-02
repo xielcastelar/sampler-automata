@@ -1,9 +1,5 @@
-// Lo que en el programa hace archivos.py con una toma: armar los .wav y la carpeta de pistas
-// (acá, un .zip).
 const Grabar = (() => {
 
-  // .wav de 24 bits. pcm: las muestras de un canal, 3 bytes cada una; channels 2 = las repite
-  // en los dos canales (la mezcla del patch va igual a izquierda y derecha).
   function wav(pcm, sampleRate, channels = 1) {
     const frames = pcm.length / 3, size = frames * 3 * channels;
     const out = new Uint8Array(44 + size), v = new DataView(out.buffer);
@@ -20,7 +16,6 @@ const Grabar = (() => {
     return out;
   }
 
-  // .zip sin comprimir (los .wav casi no se achican): [{name, data: Uint8Array}].
   const CRC = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
@@ -36,7 +31,7 @@ const Grabar = (() => {
     files.forEach(({ name, data }) => {
       const nm = enc.encode(name), crc = crc32(data);
       const h = new Uint8Array(30 + nm.length), v = new DataView(h.buffer);
-      v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true);   // nombre en UTF-8
+      v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true);
       v.setUint16(10, time, true); v.setUint16(12, date, true);
       v.setUint32(14, crc, true); v.setUint32(18, data.length, true); v.setUint32(22, data.length, true);
       v.setUint16(26, nm.length, true); h.set(nm, 30);
@@ -55,14 +50,11 @@ const Grabar = (() => {
     return new Blob([...parts, ...central, end], { type: "application/zip" });
   }
 
-  // grabacion_2026-12-01_15-42-05, como archivos.default_recording_name
   function defaultName(d = new Date()) {
     const p = n => String(n).padStart(2, "0");
     return `grabacion_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
   }
 
-  // Arma lo que se descarga de una toma. take: {multitrack, sampleRate, tracks: {mezcla, kick, ...}}.
-  // Mezcla: un .wav estéreo. Pistas: un .zip con una carpeta. Devuelve {blob, filename}.
   function build(take, name = defaultName()) {
     const sr = take.sampleRate;
     if (!take.multitrack)

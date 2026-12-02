@@ -1,5 +1,3 @@
-// Ventana "Acerca de": el mismo contenido y los mismos dibujos que
-// sampler_automata/acerca.py. En los párrafos, **texto** va en negrita y *texto* en cursiva.
 const Acerca = (() => {
   const C = {
     bg: "#000", grid: "#fff", text: "#fff", dim: "rgb(130,130,130)", read: "rgb(255,170,0)",
@@ -112,11 +110,9 @@ const Acerca = (() => {
           "*plug-in* que se pueda integrar a distintos DAW."],
   ];
 
-  // ---- texto: **negrita** y *cursiva* ----
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
 
-  // ---- dibujos (las mismas medidas que en acerca.py) ----
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a / 255})`;
   const font = (size, bold) => `${bold ? "bold " : ""}${size}px ${MONO}`;
 
@@ -179,7 +175,6 @@ const Acerca = (() => {
     [x, x + 8 * c].forEach(lx => { g.beginPath(); g.moveTo(lx, y - 4); g.lineTo(lx, y + 8 * c + 4); g.stroke(); });
   }
 
-  // Toroide en alambre con la grilla de 8x8 enrollada; las caras de atrás no se dibujan.
   function drawTorus(g, cx, cy, big = 112, small = 44, tilt = 1.0) {
     const cosT = Math.cos(tilt), sinT = Math.sin(tilt), turn = -Math.PI / 2 - Math.PI / 8;
     const point = (col, row) => {
@@ -268,9 +263,8 @@ const Acerca = (() => {
     return html;
   }
 
-  // Arma el contenido dentro de `el` (el ancho de los dibujos es el de `el`).
   function build(el) {
-    const width = Math.max(el.clientWidth, 760);   // en pantallas angostas, los dibujos se desplazan de costado
+    const width = Math.max(el.clientWidth, 760);
     el.innerHTML = "";
     ABOUT.forEach(([kind, ...rest]) => {
       if (kind === "h1") el.insertAdjacentHTML("beforeend", `<h1 class="ab-h1">${esc(rest[0])}</h1>`);

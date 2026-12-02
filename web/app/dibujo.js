@@ -1,12 +1,9 @@
-// La matriz, como la dibuja sampler_automata/dibujo.py: casillas blancas, el hueco
-// en azul, las nueve casillas que mira el hihat en verde, el paso en rojo y la fila en naranja.
 const Dibujo = (() => {
   const COLOR = { bg: "#000", grid: "#fff", alive: "#fff", read: "rgb(255,170,0)", step: "rgb(255,60,60)" };
   const GAP = "60,150,255", SCAN = "150,255,170";
   const GAP_ALPHA = 110 / 255, SCAN_FILL = 45 / 255, SCAN_LINE = 190 / 255, STEP_ALPHA = 130 / 255;
-  const MARGIN = 12;              // lugar alrededor, para las marcas rojas de la grilla grande
+  const MARGIN = 12;
 
-  // Medidas de la grilla dentro del canvas (sirven también para saber qué casilla se tocó).
   function layout(canvas, n) {
     const box = canvas.getBoundingClientRect();
     const size = Math.floor(Math.min(box.width, box.height) - 2 * MARGIN);
@@ -20,8 +17,6 @@ const Dibujo = (() => {
     return r >= 0 && r < n && c >= 0 && c < n ? [r, c] : null;
   }
 
-  // state: { board, n, row, step, reading } (row null: sin lectura, como después de ENTER).
-  // visible: qué instrumentos están prendidos (un instrumento apagado no se marca).
   function grid(canvas, state, visible) {
     const { board, n, row, step, reading } = state;
     const { box, size, cell, ox, oy } = layout(canvas, n), dpr = window.devicePixelRatio || 1;
@@ -33,7 +28,6 @@ const Dibujo = (() => {
     const big = n > 8;
     const at = (r, c) => [ox + c * cell, oy + r * cell];
 
-    // casillas vivas (en 8x8, con un margen como en el programa)
     const inset = big ? 0 : Math.max(1, cell * 4 / 52);
     g.fillStyle = COLOR.alive;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (board[r * n + c]) {
@@ -42,7 +36,6 @@ const Dibujo = (() => {
     }
 
     if (row != null && reading) {
-      // snare: el hueco más largo y, en su medio, el paso del snare
       if (visible.snare && reading.gap > 0 && reading.gap < n) {
         g.fillStyle = `rgba(${GAP},${GAP_ALPHA})`;
         for (let i = 0; i < reading.gap; i++) {
@@ -51,7 +44,6 @@ const Dibujo = (() => {
         const [x, y] = at(row, reading.snare - 1), k = big ? 0 : cell * 15 / 52;
         g.fillStyle = `rgb(${GAP})`; g.fillRect(x + k, y + k, cell - 2 * k, cell - 2 * k);
       }
-      // hihat: las nueve casillas que mira (con los bordes conectados)
       if (visible.hihat && step >= 0) {
         const set = new Set();
         for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++)
@@ -70,7 +62,6 @@ const Dibujo = (() => {
       }
     }
 
-    // líneas: en 8x8 la grilla entera; en las grandes, solo el borde
     g.strokeStyle = COLOR.grid; g.lineWidth = 1;
     if (!big) for (let i = 0; i <= n; i++) {
       const p = Math.round(i * cell) + 0.5;
@@ -81,7 +72,7 @@ const Dibujo = (() => {
     if (row != null && visible.kick) {
       if (step >= 0) {
         const [x, y] = at(row, step);
-        if (big) {               // casilla roja y marcas arriba y abajo, para encontrarla
+        if (big) {
           g.fillStyle = COLOR.step;
           g.fillRect(x, y, cell, cell); g.fillRect(x, oy - 10, cell, 6); g.fillRect(x, oy + size + 4, cell, 6);
         } else {

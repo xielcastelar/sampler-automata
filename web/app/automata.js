@@ -1,14 +1,10 @@
-// El autómata celular y la lectura de una fila: lo mismo que sampler_automata/automata.py.
 const Automata = (() => {
-  // born: vecinas con las que nace una casilla muerta; survive: con las que sobrevive una viva.
   const LAWS = {
     "Conway":        { born: [3], survive: [2, 3], code: "B3/S23",
                        table: [["Muerta", "3", "Nace"], ["Viva", "2 o 3", "Sobrevive"], ["Viva", "0 o 1", "Muere"],
                                ["Viva", "4 o más", "Muere"], ["Muerta", "otro", "Sigue muerta"]] },
     "Supervivencia": { born: [3, 6], survive: [2, 3], code: "B36/S23",
                        table: [["Muerta", "3 o 6", "Nace"], ["Viva", "2 o 3", "Sobrevive"], ["Viva", "otro", "Muere"]] },
-    // Desde un tablero al 50 % quedan ~4 vivas y el 41 % se vacía antes de la generación 16;
-    // al 20 % se vacía solo el 1,7 %.
     "Epidemia":      { born: [2], survive: [], density: 0.2, code: "B2/S",
                        table: [["Muerta", "2", "Nace"], ["Viva", "cualquiera", "Muere"]] },
     "Día y noche":   { born: [3, 6, 7, 8], survive: [3, 4, 6, 7, 8], code: "B3678/S34678",
@@ -16,7 +12,6 @@ const Automata = (() => {
   };
   const LAW_DEFAULT = "Conway";
 
-  // El tablero es un Uint8Array de n*n (fila r, columna c en r*n + c), con los bordes conectados.
   const empty = n => new Uint8Array(n * n);
 
   function random(n, law) {
@@ -45,8 +40,6 @@ const Automata = (() => {
   const row = (b, n, r) => Array.from(b.subarray(r * n, r * n + n));
   const rowNeighbors = (b, n, r) => Array.from({ length: n }, (_, c) => neighbors(b, n, r, c));
 
-  // Hueco más largo de casillas muertas, con la fila como un círculo: [largo, primera casilla].
-  // Si hay empate gana el primero desde la izquierda.
   function longestGap(bits) {
     const n = bits.length, alive = [];
     bits.forEach((v, i) => { if (v) alive.push(i); });
@@ -59,14 +52,12 @@ const Automata = (() => {
     return [length, start];
   }
 
-  // Paso del snare (1..n): el medio del hueco más largo; 0 si la fila está vacía o llena.
   function snareStep(bits) {
     const [length, start] = longestGap(bits), n = bits.length;
     if (length === 0 || length === n) return 0;
     return (start + Math.floor((length - 1) / 2)) % n + 1;
   }
 
-  // Todo lo que dice una fila: los golpes de cada instrumento en cada paso.
   function reading(b, n, r) {
     const bits = row(b, n, r), nb = rowNeighbors(b, n, r), [gap, gapStart] = longestGap(bits);
     return { bits, neighbors: nb, gap, gapStart, snare: snareStep(bits),

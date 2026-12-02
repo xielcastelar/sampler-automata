@@ -1,11 +1,3 @@
-// El lector de la voz: lo que en el patch hacen los vline~, phasor~ y tabread4~ de [pd voz].
-// Corre en el hilo de audio. Recibe eventos con su instante (en segundos del AudioContext) y
-// los aplica en la muestra exacta:
-//   leer   {pos, k}: corte de 2 ms (baja a 0), salta a pos, y vuelve a 1 en otros 2 ms.
-//   seguir {pos}:    sigue leyendo desde pos sin corte (la línea de tiempo no cambió).
-//   puerta {value}:  prende o apaga la voz en 30 ms.
-// La posición avanza una muestra por muestra. Con k != 0 (kick → pitch) suena transpuesta:
-// dos lecturas con ventana de Hann de 50 ms (phasor a 20 Hz) desplazadas φ·k.
 class VozProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -20,12 +12,11 @@ class VozProcessor extends AudioWorkletProcessor {
   message(m) {
     if (m.type === "buffer") { this.data = m.data; this.len = Math.max(1, m.data.length); this.pos = 0; return; }
     if (m.type === "discard") { this.events = this.events.filter(ev => ev.time < m.from - 1e-9); return; }
-    // lo que se aplica en un instante: un "leer" son dos pasos (el corte y, 2 ms después, el salto)
     if (m.type === "leer") {
       this.add({ time: m.time, op: "fade", to: 0, ms: 2 });
       this.add({ time: m.time + 0.002, op: "jump", pos: m.pos, k: m.k });
       this.add({ time: m.time + 0.002, op: "fade", to: 1, ms: 2 });
-    } else if (m.type === "seguir") this.add({ time: m.time, op: "jump", pos: m.pos });     // k no cambia
+    } else if (m.type === "seguir") this.add({ time: m.time, op: "jump", pos: m.pos });
     else if (m.type === "puerta") this.add({ time: m.time, op: "gate", to: m.value, ms: 30 });
   }
 
@@ -46,7 +37,6 @@ class VozProcessor extends AudioWorkletProcessor {
     }
   }
 
-  // tabread4~: interpolación de 4 puntos, con la tabla en bucle
   read(x) {
     const d = this.data, len = this.len;
     x = x - len * Math.floor(x / len);

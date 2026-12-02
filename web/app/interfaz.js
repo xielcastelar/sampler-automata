@@ -1,19 +1,17 @@
-// La página: une la matriz, la partitura, los cajones y el transporte con el motor.
 (() => {
-  const SAMPLES = "../../samples/";        // carpeta de los .wav (al publicar, se copian junto a la página)
+  const SAMPLES = "../../samples/";
   const DEFAULTS = { kick: "sueños", snare: "vacío", hihat: "medio tiempo" };
   const NAMES = { kick: "Kick", snare: "Snare", hihat: "Hihat", voz: "Voz", master: "Master" };
   const PREFS_KEY = "sampler-automata";
 
   const $ = id => document.getElementById(id);
   const motor = new Motor.Motor();
-  let list = { kick: [], snare: [], hihat: [], voz: [] };   // los .wav de cada carpeta
-  const uploaded = { kick: {}, snare: {}, hihat: {} };      // samples cargados desde la compu (solo esta sesión)
+  let list = { kick: [], snare: [], hihat: [], voz: [] };
+  const uploaded = { kick: {}, snare: {}, hihat: {} };
   const current = { ...DEFAULTS };
-  const boards = {};                                        // la matriz de cada tamaño
-  let noticeUntil = 0;                                      // hasta cuándo se ve un aviso arriba
+  const boards = {};
+  let noticeUntil = 0;
 
-  // ---------------------------------------------------------------- preferencias (en este navegador)
   const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch { return {}; } })();
   let saveTimer = null;
   function save() {
@@ -23,7 +21,7 @@
       const data = { ley: motor.law, bpm: motor.bpm, grilla: motor.n, samples: current, encendidos: motor.enabled,
                      mixer: motor.levels, voz: motor.voz.conf, multipista: multitrack, partitura: !$("board").classList.contains("no-score"),
                      matrices: Object.fromEntries(Object.entries(boards).map(([n, b]) => [n, Array.from(b).join("")])) };
-      try { localStorage.setItem(PREFS_KEY, JSON.stringify(data)); } catch { /* sin almacenamiento: no se recuerda */ }
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(data)); } catch {}
     }, 1000);
   }
   function restore() {
@@ -42,7 +40,6 @@
     if (prefs.partitura === false) { $("board").classList.add("no-score"); $("score-toggle").classList.remove("on"); }
   }
 
-  // ---------------------------------------------------------------- samples
   async function fetchSample(inst, name) {
     if (uploaded[inst][name]) return uploaded[inst][name];
     const res = await fetch(`${SAMPLES}${inst}/${encodeURIComponent(name)}.wav`);
@@ -56,7 +53,6 @@
     } catch (e) { console.warn(e); if (name !== DEFAULTS[inst]) useSample(inst, DEFAULTS[inst]); }
     renderCards();
   }
-  // "+ Cargar sample...": el archivo se lee en el navegador; no se sube a ningún lado.
   let uploadFor = null;
   $("file").onchange = async () => {
     const file = $("file").files[0], inst = uploadFor;
@@ -68,7 +64,6 @@
     useSample(inst, name);
   };
 
-  // ---------------------------------------------------------------- cajón Instrumentos
   function renderCards() {
     $("cards").innerHTML = Motor.INSTRUMENTS.map(inst => `
       <div class="card" id="c-${inst}" style="--c: var(--${inst})">
@@ -111,9 +106,8 @@
     });
   }
 
-  // ---------------------------------------------------------------- cajón Voz
-  const uploadedVoz = {};                                   // voces cargadas desde la compu (solo esta sesión)
-  let peaks = null;                                         // la forma de onda, ya reducida a columnas
+  const uploadedVoz = {};
+  let peaks = null;
   async function useVoz(name) {
     try {
       const data = uploadedVoz[name] || await fetch(`${SAMPLES}voz/${encodeURIComponent(name)}.wav`).then(r => {
@@ -160,7 +154,7 @@
   $("von").onclick = () => setVoz({ on: !motor.voz.conf.on });
   document.querySelectorAll("[data-fx]").forEach(tg => tg.onclick = () => setVoz({ [tg.dataset.fx]: !motor.voz.conf[tg.dataset.fx] }));
   document.querySelectorAll("#vmode span").forEach(sp => sp.onclick = () => setVoz({ sigue: sp.dataset.sigue === "1" }));
-  (() => {                                                  // semitonos: arrastrar en horizontal, de -12 a +12
+  (() => {
     const el = $("vstslider");
     const set = e => {
       const b = el.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width));
@@ -171,7 +165,6 @@
     el.addEventListener("pointerup", () => { el.onpointermove = null; });
   })();
 
-  // La forma de onda con el puntero donde está leyendo la voz (y, en el stutter, el tramo que repite).
   function drawVoz() {
     const cv = $("vwave");
     if (!cv.offsetParent) return;
@@ -202,17 +195,15 @@
     }
     g.fillStyle = "rgb(255,170,0)"; g.fillRect(Math.round(x) - 1, 0, 2, h);
   }
-  $("vwave").onclick = () => { if (!motor.voz.data) $("vfile").click(); };     // sin voz: el recuadro la carga
-  // Cada cuadro: el puntero de la voz y su vúmetro.
+  $("vwave").onclick = () => { if (!motor.voz.data) $("vfile").click(); };
   (function frame() {
     drawVoz();
     if (motor.ctx) $("m-voz").style.height = Math.max(4, motor.vozLevel() * 100) + "%";
     requestAnimationFrame(frame);
   })();
 
-  // ---------------------------------------------------------------- cajón Grabar
   let multitrack = !!prefs.multipista, recStarted = 0, recTimer = null;
-  const takes = [];                                         // {name, url, filename, seconds, multitrack}
+  const takes = [];
   function renderRec() {
     const rec = motor.recording;
     document.querySelectorAll("#recmode span").forEach(sp => sp.classList.toggle("on", (sp.dataset.multi === "1") === multitrack));
@@ -225,7 +216,7 @@
       : "";
   }
   document.querySelectorAll("#recmode span").forEach(sp => sp.onclick = () => {
-    if (motor.recording) return;                            // mientras se graba no se cambia
+    if (motor.recording) return;
     multitrack = sp.dataset.multi === "1"; save(); renderRec();
   });
   async function toggleRecording() {
@@ -256,9 +247,6 @@
       Automata.LAWS[motor.law].table.map(row => `<tr>${row.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
   }
 
-  // ---------------------------------------------------------------- deslizadores (BPM y faders)
-  // Arrastrar en vertical: abajo el mínimo, arriba el máximo. Si el deslizador está acostado
-  // (el del BPM en el celular), a la izquierda el mínimo.
   function dragVertical(el, onValue) {
     const set = e => {
       const b = el.getBoundingClientRect();
@@ -290,12 +278,11 @@
     }));
   }
 
-  // ---------------------------------------------------------------- matriz, partitura y lectura
   const grid = $("grid"), score = $("score"), phone = window.matchMedia("(max-width: 700px)");
 
   function renderScore(s) {
     const n = motor.n, r = s && s.reading, step = s ? s.step : -1;
-    const w0 = n > 8 ? Math.floor(Math.max(step, 0) / 8) * 8 : 0;      // en la grilla de 64, el tramo de 8 que suena
+    const w0 = n > 8 ? Math.floor(Math.max(step, 0) / 8) * 8 : 0;
     const idx = Array.from({ length: 8 }, (_, k) => w0 + k);
     const bits = r ? r.bits : new Array(n).fill(0);
     const gapCells = new Set();
@@ -341,7 +328,7 @@
     $("corner").innerHTML = `fila <b>${s ? s.row + 1 : "-"}</b>/${n}   paso <b>${s && s.step >= 0 ? s.step + 1 : "-"}</b>/${n}   gen <b>${s ? s.gen : motor.gen}</b>   ${motor.law.toLowerCase()}`;
     const r = s && s.reading;
     if (!r) { $("bits").textContent = n > 8 ? "- - - - - - - -" : Array(n).fill("-").join(" "); return; }
-    if (n > 8) {                 // la fila de 64 no entra: se muestra el tramo de 8 que suena
+    if (n > 8) {
       const w0 = Math.floor(Math.max(s.step, 0) / 8) * 8;
       $("bits").innerHTML = r.bits.slice(w0, w0 + 8).map((b, k) => w0 + k === s.step ? `<span class="now">${b}</span>` : b).join(" ");
     } else {
@@ -370,7 +357,6 @@
   motor.listeners.push(render);
   const redraw = () => render(motor.shown, false);
 
-  // Pintar: clic para cambiar una casilla, arrastrar para seguir pintando con el mismo valor.
   let paintValue = null;
   grid.addEventListener("pointerdown", e => {
     const cell = Dibujo.cellAt(grid, motor.n, e.clientX, e.clientY);
@@ -387,10 +373,8 @@
   });
   grid.addEventListener("pointerup", () => { paintValue = null; });
 
-  // ---------------------------------------------------------------- transporte
   function renderPlay() { $("play").textContent = motor.playing ? "❚❚" : "▶"; }
   function playPause() { motor.playing ? motor.pause() : motor.start(); renderPlay(); }
-  // ENTER: sonando, detiene y vuelve a la fila 1; detenido, arranca desde la fila 1.
   function stop() {
     if (motor.playing) { motor.pause(); motor.rewind(); }
     else { motor.rewind(); motor.start(); }
@@ -408,7 +392,6 @@
   $("stop").onclick = stop;
   $("up").onclick = () => motor.jumpRow(-1);
   $("down").onclick = () => motor.jumpRow(1);
-  // ←/→: generación anterior o siguiente. Si no hay anterior, se avisa arriba un momento.
   function jumpGeneration(delta) {
     if (motor.jumpGeneration(delta)) return;
     noticeUntil = performance.now() + 2000;
@@ -431,13 +414,12 @@
     };
     const f = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!f) return;
-    e.preventDefault();                  // que ESPACIO y las flechas no muevan la página
-    if (e.repeat && !e.key.startsWith("Arrow")) return;   // mantenida, solo se repite una flecha
+    e.preventDefault();
+    if (e.repeat && !e.key.startsWith("Arrow")) return;
     if ($("startup")) begin();
     f();
   });
 
-  // ---------------------------------------------------------------- cajones y ventanas
   function closeDrawer() {
     $("drawer").style.display = "none"; $("center").classList.remove("open");
     document.querySelectorAll(".ico[data-p]").forEach(i => i.classList.remove("on"));
@@ -466,13 +448,10 @@
   $("about-ico").onclick = () => showAbout(!$("aboutwin").classList.contains("on"));
   $("aclose").onclick = () => showAbout(false);
   window.addEventListener("resize", redraw);
-  // En el celular el selector de grilla va en la franja del BPM; en la computadora, en el transporte.
   function placeGridSelector() { (phone.matches ? $("meters") : document.querySelector(".dock")).appendChild($("gridsel")); redraw(); }
   phone.addEventListener("change", placeGridSelector);
   placeGridSelector();
 
-  // ---------------------------------------------------------------- arranque
-  // El audio se crea con el primer clic (el navegador no deja antes).
   function begin() {
     const box = $("startup");
     if (!box) return;
@@ -494,5 +473,5 @@
   redraw();
   const pedido = new URLSearchParams(location.search).get("cajon");
   if (pedido === "acerca") showAbout(true); else if (pedido) openPanel(pedido);
-  window.sampler = motor;                // para probar desde la consola
+  window.sampler = motor;
 })();
