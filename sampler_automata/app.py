@@ -1,10 +1,3 @@
-"""La ventana principal: matriz, reproducción sincronizada con Pd, costado
-"Reglas", grabación y las ventanas aparte.
-
-El reloj es de Pd: Python nunca temporiza. Pd pide cada fila con /next (en el
-último paso de la anterior) y avisa cada paso con /step; Python contesta con
-la fila siguiente y la muestra recién cuando empieza a sonar.
-"""
 import json
 import os
 import queue
@@ -33,8 +26,8 @@ from .voz import VOICE_SIZE
 LOAD_SAMPLE = "+ Cargar sample..."
 
 
-HISTORY_MAX = 256                       # generaciones anteriores que se recuerdan (para ←)
-ARROW_DELAY, ARROW_EVERY = 350, 90      # flechas apretadas: se repiten después de 350 ms, cada 90 ms
+HISTORY_MAX = 256
+ARROW_DELAY, ARROW_EVERY = 350, 90
 
 ARROWS = (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT)
 
@@ -55,47 +48,43 @@ class App:
         self._build_layout()
         self._build_controls()
 
-        # Matriz y reproducción. Cada tamaño recuerda su propia matriz.
         size = self.prefs.get("grilla", GRID_SIZE)
         self.size = size if size in GRID_SIZES else GRID_SIZE
         self.cells = self.load_board(self.size)
         self.running = False
         self.reset_reading()
-        self.last_sent = None           # (fila, bits, vecinas) que Pd tiene cargada
+        self.last_sent = None
         self.last_sent_bpm = None
-        self.waiting_for_pd = False     # hasta el primer mensaje de Pd tras el play
+        self.waiting_for_pd = False
         self.play_started_ms = 0
         self.last_pd_ms = None
         self.painting, self.paint_value = False, 1
 
-        # Mixer, ventanas aparte y diálogos
         levels = self.prefs.section("niveles")
         self.mix_levels = {name: int(levels.get(name, MIX_DEFAULT)) for name in MIX_CHANNELS}
-        self.windows = {}               # "mixer" / "acerca" / "voz" -> Child
-        self.save_dialog = None         # (Child, nombre propuesto)
-        self.sample_dialog = None       # (Child, instrumento o "Voz")
+        self.windows = {}
+        self.save_dialog = None
+        self.sample_dialog = None
         self.rec_state, self.rec_started_ms = "idle", 0
-        self.rec_multitrack = bool(self.prefs.get("multipista", False))    # Mezcla / Pistas
-        self.rec_take_multitrack = False        # el modo de la toma en curso
-        self.rec_take_voice = False             # si la voz sonó en la toma (si no, su pista se descarta)
+        self.rec_multitrack = bool(self.prefs.get("multipista", False))
+        self.rec_take_multitrack = False
+        self.rec_take_voice = False
 
-        # Voz: la sección de las preferencias misma (cambiarla la guarda)
         self.voice = self.prefs.section("voz")
         for key, value in VOICE_DEFAULTS.items():
             if not isinstance(self.voice.get(key), type(value)):
                 self.voice[key] = value
         self.voice["archivo"] = archivos.initial_voice(self.voice["archivo"])
-        self.notice = None              # (texto, hasta_ms): aviso breve en la línea de estado
+        self.notice = None
 
-        # Pure Data
         self.pd_exe = puredata.find_pd(self.prefs.get("pd", ""))
         self.pd_proc = None
-        self.pd_external = puredata.port_in_use(PD_PORT)      # ya hay un Pd abierto a mano
+        self.pd_external = puredata.port_in_use(PD_PORT)
         self.pd_ready = False
         self.pd_started_ms = 0
         self.pd_restarts = 0
         self.patch_visible = self.pd_external
-        self.audio_outputs = None       # salidas de audio de Pd (las busca un hilo)
+        self.audio_outputs = None
         self.audio_index = -1
         self._outputs_found = queue.Queue()
         if self.pd_exe is not None:
@@ -105,7 +94,6 @@ class App:
                 self.launch_pd()
         self.send_state()
 
-    # ------------------------------------------------------------ armado
     def _set_mode(self):
         return open_window((WIDTH + (READINGS_W if self.readings_open else 0), HEIGHT), "Sampler autómata")
 
@@ -142,14 +130,12 @@ class App:
         self.slider = Slider(MARGIN, self.panel_y + 160, GRID_PX, BPM_MIN, BPM_MAX,
                              bpm if isinstance(bpm, int) else BPM_DEFAULT)
 
-    # ------------------------------------------------------------ Pure Data
     def launch_pd(self):
         self.pd_proc = puredata.start(self.pd_exe)
         self.pd_ready, self.patch_visible = False, False
         self.pd_started_ms = pygame.time.get_ticks()
 
     def send_state(self):
-        """Todo lo que Pd tiene que saber de la interfaz (al abrirse o reabrirse)."""
         self.sync_bpm(force=True)
         for name, dropdown in self.sample_dropdowns.items():
             osc.send_sample(name, dropdown.value)
@@ -157,23 +143,20 @@ class App:
             osc.send_mix(name, level)
         if self.prefs.get("salida_audio") and self.audio_index >= 0:
             osc.send("/audio", self.audio_index)
-        osc.send("/semilla", random.randrange(1, 1 << 30))      # los saltos del hihat, distintos cada vez
+        osc.send("/semilla", random.randrange(1, 1 << 30))
         if self.voice["archivo"]:
             osc.send_voice_file(self.voice["archivo"])
         osc.send_voice(self.voice)
 
     def on_pd_hello(self):
-        """El patch avisa que se abrió: recibe el estado y, si se estaba
-        reproduciendo (Pd se reinició), vuelve a arrancar."""
         self.pd_ready = True
-        self.patch_visible = self.pd_proc is None       # uno abierto a mano muestra su patch
+        self.patch_visible = self.pd_proc is None
         self.tell_mixer(f"patch {int(self.patch_visible)}")
         self.send_state()
         if self.running:
-            self.resume_playback()                      # Pd se reinició: sigue desde donde iba
+            self.resume_playback()
 
     def handle_pd_control(self, address, params):
-        """Mensajes de Pd que no son del ritmo. True si era uno de esos."""
         if address == "/hola":
             self.on_pd_hello()
         elif address == "/patch" and params:
@@ -186,7 +169,6 @@ class App:
         return True
 
     def watch_pd(self):
-        """Si el Pd que abrió la interfaz se cerró o se cayó, se vuelve a abrir."""
         if self.pd_proc is None or self.pd_proc.poll() is None or self.pd_restarts >= 5:
             return
         if pygame.time.get_ticks() - self.pd_started_ms >= 3000:
@@ -195,7 +177,6 @@ class App:
             self.launch_pd()
 
     def check_audio_outputs(self):
-        """Cuando el hilo terminó de listar las salidas de audio."""
         if self._outputs_found.empty():
             return
         self.audio_outputs = self._outputs_found.get()
@@ -206,17 +187,13 @@ class App:
         self.tell_mixer("devices " + json.dumps({"devices": self.audio_outputs, "device": self.audio_index}))
 
     def choose_audio_output(self, index):
-        """Cambia la salida de audio de Pd en vivo y la recuerda."""
         if self.audio_outputs and 0 <= index < len(self.audio_outputs):
             self.audio_index = index
             osc.send("/audio", index)
             self.prefs.set("salida_audio", self.audio_outputs[index])
 
-    # ------------------------------------------------------------ tamaño de la grilla
     @staticmethod
     def board_key(size):
-        """En las preferencias: "matriz" (8x8, lista) y "matriz_64"
-        (texto de 0 y 1, más corto que una lista de miles de números)."""
         return "matriz" if size == GRID_SIZE else f"matriz_{size}"
 
     def load_board(self, size):
@@ -232,8 +209,6 @@ class App:
         self.prefs.set(self.board_key(self.size), values if self.size == GRID_SIZE else "".join(map(str, values)))
 
     def set_size(self, size):
-        """Cambia el tamaño de la grilla. La matriz del tamaño anterior queda
-        guardada; sonando, la lectura vuelve a arrancar desde la fila 1."""
         if size == self.size or size not in GRID_SIZES:
             return
         playing = self.running
@@ -248,15 +223,14 @@ class App:
         if playing:
             self.start_playback()
 
-    # ------------------------------------------------------------ secuenciador
     def reset_reading(self):
-        self.next_row = 0               # próxima fila a enviar (self.size = ya se enviaron todas)
+        self.next_row = 0
         self.shown_row = self.shown_bits = self.shown_neighbors = None
         self.shown_step = self.shown_hits = None
-        self.queued_row = None          # fila ya enviada, que suena desde el próximo paso 1
+        self.queued_row = None
         self.generation = 0
-        self.history = []               # generaciones anteriores, para volver con ←
-        self.held_arrow = None          # (flecha apretada, cuándo se repite)
+        self.history = []
+        self.held_arrow = None
 
     def enabled(self):
         return {name: switch.on for name, switch in self.switches.items()}
@@ -268,7 +242,6 @@ class App:
             self.prefs.set("bpm", self.slider.value)
 
     def send_next_row(self):
-        """Manda la fila siguiente; tras la última, evoluciona la matriz."""
         board, generation = self.cells, self.generation
         if self.next_row == self.size:
             board = next_generation(self.cells, WRAP, self.laws_dropdown.value)
@@ -282,14 +255,10 @@ class App:
         self.next_row += 1
 
     def resend_last_row(self):
-        """Al prender o apagar un instrumento: que se escuche desde el paso siguiente."""
         if self.last_sent is not None:
             osc.send_row(*self.last_sent, self.enabled())
 
     def replace_board(self, board):
-        """Matriz nueva (R al azar, L limpia). Detenido con ENTER, la lectura vuelve a la fila 1.
-        Sonando o en pausa, sigue en la misma fila y el mismo paso: la fila que está en Pd
-        (la que suena o, si ya la pidió, la que viene) se reemplaza por la de la matriz nueva."""
         self.cells = board
         if self.queued_row is None and self.shown_row is None:
             self.reset_reading()
@@ -302,20 +271,17 @@ class App:
             self.queued_row = (board, row, bits, neighbors, 0)
         else:
             self.shown_bits, self.shown_neighbors = bits, neighbors
-        if self.running:                # en pausa la manda resume_playback
+        if self.running:
             osc.send_row(bits, neighbors, self.enabled())
             self.last_sent = (bits, neighbors)
 
     def jump_row(self, delta):
-        """Flechas: pasa a la fila de arriba (-1) o de abajo (+1), en el mismo paso,
-        dentro de la misma generación (de la última fila se pasa a la primera).
-        Sonando, se escucha desde el paso siguiente; en pausa, desde donde se retome."""
         if self.shown_row is None:
             row = 0 if delta > 0 else self.size - 1
         else:
             row = (self.shown_row + delta) % self.size
         bits, neighbors = self.cells[row].copy(), count_neighbors(self.cells, WRAP)[row]
-        if self.running and self.queued_row is not None:     # último paso: la que viene ya estaba pedida
+        if self.running and self.queued_row is not None:
             self.queued_row = (self.cells, row, bits, neighbors, self.generation)
         else:
             self.shown_row, self.shown_bits, self.shown_neighbors = row, bits, neighbors
@@ -325,10 +291,6 @@ class App:
             self.last_sent = (bits, neighbors)
 
     def jump_generation(self, delta):
-        """Flechas ←/→: la generación anterior (-1) o la siguiente (+1), en la misma fila y el
-        mismo paso. La anterior sale del historial (el autómata no se calcula hacia atrás), así
-        que se puede volver hasta la generación con la que se empezó (al abrir, con R o con L).
-        Sonando, se escucha desde el paso siguiente; en pausa, desde donde se retome."""
         old = self.generation
         if delta < 0:
             if not self.history:
@@ -347,7 +309,7 @@ class App:
         queued = self.queued_row
         if queued is None and self.shown_row is None:
             return
-        if queued is not None:      # ya pedida: se reemplaza (y si era de la generación que venía, también)
+        if queued is not None:
             crossing = queued[4] != old
             board = next_generation(self.cells, WRAP, self.laws_dropdown.value) if crossing else self.cells
             row = queued[1]
@@ -355,13 +317,13 @@ class App:
             self.queued_row = (board, row, bits, neighbors, self.generation + crossing)
         else:
             bits, neighbors = self.shown_bits, self.shown_neighbors
-        if self.running:            # en pausa la manda resume_playback
+        if self.running:
             osc.send_row(bits, neighbors, self.enabled())
             self.last_sent = (bits, neighbors)
 
     def show_queued_row(self):
         if self.queued_row is not None:
-            if self.queued_row[4] == self.generation + 1:     # pasó a la generación siguiente
+            if self.queued_row[4] == self.generation + 1:
                 self.history.append(self.cells)
                 del self.history[:-HISTORY_MAX]
             self.cells, self.shown_row, self.shown_bits, self.shown_neighbors, self.generation = self.queued_row
@@ -371,17 +333,16 @@ class App:
     def show_step(self, step):
         if step == 1:
             self.show_queued_row()
-        self.shown_step, self.shown_hits = step, None      # Pd manda los golpes justo después
+        self.shown_step, self.shown_hits = step, None
 
     def _discard_rhythm_messages(self):
-        for address, params in osc.receive():           # los del ritmo que quedaron se descartan
+        for address, params in osc.receive():
             if address == "/hola":
-                self.pd_ready = True                     # el estado se manda después igual
+                self.pd_ready = True
             else:
                 self.handle_pd_control(address, params)
 
     def _play(self, first_step):
-        """/desde: el paso anterior al primero que suena (el reloj suma 1 antes de sonar)."""
         self.send_state()
         osc.send("/desde", (first_step - 1) % self.size)
         osc.send("/play", 1)
@@ -390,24 +351,20 @@ class App:
         self.tell_window("voz", "play 1")
 
     def start_playback(self):
-        """Desde el paso 1 de la fila 1 (o de la generación siguiente, si ya se
-        habían enviado todas las filas)."""
         self._discard_rhythm_messages()
         if self.next_row != self.size:
-            self.next_row = 0                            # siempre desde la fila 1
-        self.send_next_row()                             # la fila 1 cargada ANTES del play
+            self.next_row = 0
+        self.send_next_row()
         self.show_queued_row()
         self._play(0)
 
     def resume_playback(self):
-        """Después de una pausa con ESPACIO: desde el paso siguiente al último que
-        sonó, con la fila tal como está ahora en la matriz (si se pintó, R o C)."""
         if self.shown_row is None:
             self.start_playback()
             return
         self._discard_rhythm_messages()
-        done = self.shown_step or 0                      # pasos de esta fila que ya sonaron
-        if done >= self.size:                            # justo terminó la fila: sigue la próxima
+        done = self.shown_step or 0
+        if done >= self.size:
             self.next_row = self.shown_row + 1
             self.send_next_row()
             self.show_queued_row()
@@ -422,20 +379,17 @@ class App:
         self._play(done)
 
     def stop_playback(self):
-        """Pausa: la lectura queda donde estaba (ESPACIO la retoma)."""
         self.running = False
         osc.send("/play", 0)
         self.show_queued_row()
         self.tell_window("voz", "play 0")
 
     def rewind(self):
-        """ENTER: la próxima vez arranca desde el paso 1 de la fila 1."""
         self.next_row = 0
         self.queued_row = None
         self.shown_row = self.shown_bits = self.shown_neighbors = self.shown_step = self.shown_hits = None
 
     def tell_voice_step(self):
-        """Para la ventana Voz: qué instrumentos actúan en el paso que empieza."""
         bits, step = self.shown_bits, self.shown_step
         if "voz" not in self.windows or bits is None or step is None:
             return
@@ -452,7 +406,7 @@ class App:
                 continue
             self.waiting_for_pd = False
             self.last_pd_ms = pygame.time.get_ticks()
-            if address == "/next" and not row_sent:      # una fila por ciclo (se ignoran duplicados)
+            if address == "/next" and not row_sent:
                 self.send_next_row()
                 row_sent = True
             elif address == "/step" and params:
@@ -466,18 +420,15 @@ class App:
         cell, _ = grid_geometry(self.size)
         x0, y0 = grid_origin(self.size)
         r, c = (pos[1] - y0) // cell, (pos[0] - x0) // cell
-        if not (0 <= r < self.size and 0 <= c < self.size):     # el borde que rodea a las grandes
+        if not (0 <= r < self.size and 0 <= c < self.size):
             return
         if value is None:
             value = self.paint_value = 1 - self.cells[r, c]
         self.cells[r, c] = value
-        if self.queued_row is not None:     # que no se pierda en la generación ya calculada
+        if self.queued_row is not None:
             self.queued_row[0][r, c] = value
 
-    # ------------------------------------------------------------ ventanas aparte
     def window_position(self, width, dx=12):
-        """A la derecha de la ventana principal (a la izquierda si no entra).
-        Se le pregunta a Windows: pygame._sdl2 no se usa (ver procesos.py)."""
         try:
             import ctypes
             from ctypes import wintypes
@@ -517,8 +468,6 @@ class App:
         self.tell_window("mixer", line)
 
     def read_voice_window(self):
-        """"on 1", "kick 0", "snare 1", "hihat 1", "sigue 1", "st -5",
-        "archivo <nombre>", "cargar"."""
         if "voz" not in self.windows:
             return
         changed = False
@@ -549,7 +498,6 @@ class App:
             self.tell_window("voz", f"archivo {name}")
 
     def read_mixer(self):
-        """"Kick 80" / "Master 70" (niveles), "audio 2", "patch 1"."""
         if "mixer" not in self.windows:
             return
         for line in self.windows["mixer"].messages():
@@ -565,7 +513,6 @@ class App:
             elif key == "patch":
                 osc.send("/patch", int(value))
 
-    # ------------------------------------------------------------ samples
     def choose_sample(self, name, sample):
         self.sample_dropdowns[name].value = sample
         osc.send_sample(name, sample)
@@ -593,7 +540,6 @@ class App:
         elif imported:
             self.show_notice(f"cargado: {imported[0]}" if len(imported) == 1 else f"{len(imported)} samples cargados")
 
-    # ------------------------------------------------------------ grabación
     def show_notice(self, text, seconds=6):
         self.notice = (text, pygame.time.get_ticks() + seconds * 1000)
 
@@ -607,7 +553,7 @@ class App:
             if not ready:
                 self.show_notice("Pd todavía está cerrando la grabación anterior")
                 return
-            if self.rec_multitrack:     # un solo mensaje: Pd abre y arranca todo en el mismo instante
+            if self.rec_multitrack:
                 osc.send("/recmulti", REC_TEMP, *REC_TEMP_TRACKS.values())
             else:
                 osc.send("/rec", REC_TEMP)
@@ -621,12 +567,9 @@ class App:
             self.save_dialog = (Child("--guardar", RECORDINGS_DIR, name), name)
 
     def unused_tracks(self):
-        """Pistas que no se guardan: la de la voz si no sonó en la toma."""
         return () if self.rec_take_voice else (VOICE_FOLDER,)
 
     def poll_save_dialog(self):
-        """Al cerrarse el diálogo se guarda la toma; si se canceló, queda en
-        grabaciones/ con el nombre propuesto (no se pierde)."""
         if self.save_dialog is None or self.save_dialog[0].alive():
             return
         dialog, name = self.save_dialog
@@ -640,17 +583,15 @@ class App:
             return
         self.show_notice(f"guardado: {saved}" if saved else "no se grabó: ¿Pd abierto y DSP encendido?")
 
-    # ------------------------------------------------------------ eventos
     def toggle_readings(self):
         self.readings_open = not self.readings_open
-        for dropdown in self.dropdowns:          # que no quede uno abierto escondido
+        for dropdown in self.dropdowns:
             dropdown.open = False
         self.screen = self._set_mode()
         self.prefs.set("costado", self.readings_open)
 
     def handle_side_panel(self, event):
-        """El costado "Reglas". True si el evento fue suyo."""
-        opened = [d for d in self.dropdowns if d.open]      # uno abierto se queda con el click
+        opened = [d for d in self.dropdowns if d.open]
         handler = next((d for d in opened or self.dropdowns if d.handle_event(event)), None)
         if handler is self.laws_dropdown:
             if handler.changed:
@@ -678,14 +619,12 @@ class App:
         return False
 
     def arrow(self, key):
-        """↑/↓ cambian de fila; ←/→, de generación."""
         if key in (pygame.K_UP, pygame.K_DOWN):
             self.jump_row(-1 if key == pygame.K_UP else 1)
         else:
             self.jump_generation(-1 if key == pygame.K_LEFT else 1)
 
     def repeat_arrow(self):
-        """Una flecha que se mantiene apretada se repite (las demás teclas, no)."""
         if self.held_arrow is None:
             return
         key, due = self.held_arrow
@@ -703,9 +642,9 @@ class App:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 self.quit()
-            elif event.key == pygame.K_SPACE:            # pausa / sigue desde donde quedó
+            elif event.key == pygame.K_SPACE:
                 self.stop_playback() if self.running else self.resume_playback()
-            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):     # stop / arranca desde el principio
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 if self.running:
                     self.stop_playback()
                     self.rewind()
@@ -744,7 +683,6 @@ class App:
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self.painting = False
 
-    # ------------------------------------------------------------ dibujo
     def status_text(self):
         now = pygame.time.get_ticks()
         if self.notice is not None and now < self.notice[1]:
@@ -758,7 +696,7 @@ class App:
         if not self.running:
             return f"-> Pd {PD_HOST}:{PD_PORT}"
         ref = self.last_pd_ms if self.last_pd_ms is not None else self.play_started_ms
-        if now - ref > 16 * 60000.0 / self.slider.value + 2000:     # 16 pasos sin noticias (llega una por paso)
+        if now - ref > 16 * 60000.0 / self.slider.value + 2000:
             return "Pd no responde"
         return "esperando a Pd..." if self.waiting_for_pd else "sincronizado con Pd"
 
@@ -770,7 +708,7 @@ class App:
                          self.shown_row, self.shown_bits, self.shown_step, self.generation, self.size)
         draw_button(screen, self.readings_button, self.font, "Reglas", self.readings_open)
         draw_button(screen, self.voice_button, self.font, "Voz", self.window_open("voz"))
-        if self.voice["on"]:                    # la voz suena aunque su ventana esté cerrada
+        if self.voice["on"]:
             pygame.draw.circle(screen, VOICE_COLOR, (self.voice_button.right - 8, self.voice_button.y + 8), 3)
         draw_rec_mode(screen, self.rec_mode_rect, self.font_small, self.rec_multitrack, self.rec_state == "idle")
         draw_rec_button(screen, self.rec_button, self.font, self.rec_state,
@@ -805,7 +743,6 @@ class App:
                   (MARGIN, self.panel_y + 180))
         pygame.display.flip()
 
-    # ------------------------------------------------------------ ciclo
     def run(self):
         while True:
             for event in pygame.event.get():
@@ -825,7 +762,7 @@ class App:
 
     def quit(self):
         osc.send("/play", 0)
-        if self.rec_state != "idle":            # lo grabado no se pierde: queda en grabaciones/
+        if self.rec_state != "idle":
             osc.send("/recstop")
             if self.save_dialog is not None:
                 self.save_dialog[0].close()

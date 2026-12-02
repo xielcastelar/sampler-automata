@@ -1,17 +1,3 @@
-"""Ventana Voz: un sample largo (una voz) que suena en loop con el ritmo y que
-los instrumentos modifican. En cada paso con kick la voz se transpone (sin
-cambiar el tempo), en el paso del snare se repite un fragmento (stutter: el paso
-partido en tantas partes como el hueco más largo) y cada golpe de hihat salta a
-un lugar al azar; al terminar ese paso la lectura vuelve a donde iba o sigue
-desde el salto. Todo eso lo hace Pd ([pd voz]); esta ventana lo elige y lo
-muestra.
-
-Corre en su propio proceso (ver procesos.py). Le avisa a la principal lo que
-cambia ("on 1", "kick 0", "st -5", "sigue 1", "archivo <nombre>", "cargar") y
-la principal le cuenta lo que pasa: "paso <kick> <snare> <partes> <ms>",
-"golpes <n>", "pos <ms> <bucle ms> <tipo>" (dónde empieza a leer Pd; tipo 0
-normal, 1 stutter, 2 salto), "play 0/1" y "archivo <nombre>" (una voz recién
-cargada)."""
 import time
 
 import numpy as np
@@ -31,8 +17,6 @@ EFFECTS = (("kick", "Kick → pitch", COLOR_STEP), ("snare", "Snare → stutter"
 
 
 class Waveform:
-    """La forma de onda de la voz (picos por columna) y su duración en ms."""
-
     def __init__(self, name, columns):
         self.peaks, self.duration = None, 0.0
         try:
@@ -65,7 +49,6 @@ def _clock(ms):
 
 
 def run_voice(state):
-    """state: {"voz": las opciones (ver VOICE_DEFAULTS), "playing": 0/1}."""
     from_parent = listen_to_parent()
     pygame.init()
     screen = open_window(VOICE_SIZE, "Voz")
@@ -105,8 +88,6 @@ def run_voice(state):
         print(line, flush=True)
 
     def head_ms():
-        """Dónde lee Pd: el último "pos" más lo que pasó desde entonces (la voz
-        lee siempre a velocidad normal; el pitch no la cambia)."""
         if not live["playing"]:
             return head["frozen"]
         elapsed = (time.monotonic() - head["t"]) * 1000.0
@@ -166,7 +147,7 @@ def run_voice(state):
                     tell(f"{key} {int(switch.on)}")
                     break
             else:
-                if wave.peaks is None and clicked(event, wave_rect):       # sin voz: el recuadro la carga
+                if wave.peaks is None and clicked(event, wave_rect):
                     tell("cargar")
                 elif clicked(event, minus.inflate(6, 6)):
                     set_semitones(voice.get("semitonos", 0) - 1)
@@ -180,7 +161,6 @@ def run_voice(state):
                 elif event.type == pygame.MOUSEWHEEL and rects["kick"].collidepoint(pygame.mouse.get_pos()):
                     set_semitones(voice.get("semitonos", 0) + event.y)
 
-        # ---- qué actúa en este paso
         on = bool(voice.get("on")) and live["playing"]
         acting = {"kick": on and voice.get("kick") and live["kick"],
                   "snare": on and voice.get("snare") and live["snare"],

@@ -1,4 +1,3 @@
-"""Samples y grabaciones en disco."""
 import filecmp
 import os
 import shutil
@@ -12,9 +11,7 @@ from .constantes import (PROJECT_DIR, RECORDINGS_DIR, REC_TEMP, REC_TEMP_TRACKS,
                          VOICE_FOLDER)
 
 
-# ---- Samples ----
 def list_samples(instrument):
-    """Nombres (sin .wav) de la carpeta del instrumento, en orden alfabético."""
     try:
         files = os.listdir(os.path.join(SAMPLES_DIR, instrument.lower()))
     except OSError:
@@ -23,8 +20,6 @@ def list_samples(instrument):
 
 
 def initial_sample(instrument, remembered=None):
-    """El sample recordado si sigue en la carpeta; si no, el de por defecto; si
-    tampoco está, el primero que haya."""
     available = list_samples(instrument)
     for name in (remembered, SAMPLE_DEFAULTS[instrument]):
         if name and name in available:
@@ -33,7 +28,6 @@ def initial_sample(instrument, remembered=None):
 
 
 def initial_voice(remembered=None):
-    """La voz recordada si sigue en samples/voz; si no, la primera ("" si no hay)."""
     available = list_samples(VOICE_FOLDER)
     if remembered in available:
         return remembered
@@ -45,9 +39,6 @@ def voice_path(name):
 
 
 def read_wav(path):
-    """(muestras del canal izquierdo como float, frecuencia), como lo carga Pd.
-    Lee PCM de 8, 16, 24 y 32 bits y float de 32 y 64 (el módulo wave no lee
-    float). ValueError si no es un .wav que entienda."""
     with open(path, "rb") as fh:
         data = fh.read()
     if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
@@ -58,7 +49,7 @@ def read_wav(path):
         body = data[pos + 8:pos + 8 + size]
         if chunk == b"fmt " and len(body) >= 16:
             tag, channels, rate, _, _, bits = struct.unpack("<HHIIHH", body[:16])
-            if tag == 0xFFFE and len(body) >= 26:          # WAVE_FORMAT_EXTENSIBLE
+            if tag == 0xFFFE and len(body) >= 26:
                 tag = struct.unpack("<H", body[24:26])[0]
             fmt = (tag, channels, rate, bits)
         elif chunk == b"data":
@@ -95,9 +86,6 @@ def is_wav(path):
 
 
 def import_samples(instrument, paths):
-    """Copia los .wav a samples/<instrumento>/. Si ya hay uno con el mismo
-    nombre y distinto contenido, agrega " (2)", " (3)"... Uno idéntico no se
-    duplica. Devuelve (nombres importados, archivos rechazados)."""
     folder = os.path.join(SAMPLES_DIR, instrument.lower())
     os.makedirs(folder, exist_ok=True)
     imported, rejected = [], []
@@ -122,8 +110,6 @@ def import_samples(instrument, paths):
     return imported, rejected
 
 
-# ---- Grabaciones ----
-# Pd graba en REC_TEMP; al terminar, Python lo mueve a donde elija el usuario.
 _TEMP_PATH = os.path.join(PROJECT_DIR, REC_TEMP)
 _TEMP_TRACKS = {name: os.path.join(PROJECT_DIR, path) for name, path in REC_TEMP_TRACKS.items()}
 
@@ -133,7 +119,6 @@ def default_recording_name():
 
 
 def wav_has_audio(path):
-    """True si el .wav tiene al menos una muestra (el bloque "data" no está vacío)."""
     try:
         with open(path, "rb") as fh:
             head = fh.read(4096)
@@ -144,8 +129,6 @@ def wav_has_audio(path):
 
 
 def _move(source, destination):
-    """Mientras Pd tenga el archivo abierto Windows no deja moverlo, así que se
-    reintenta: cuando se mueve, Pd ya terminó de escribirlo."""
     for attempt in range(30):
         try:
             os.replace(source, destination)
@@ -157,7 +140,6 @@ def _move(source, destination):
 
 
 def _remove(path):
-    """Como _move: Pd puede tener el archivo abierto todavía."""
     for attempt in range(30):
         try:
             os.remove(path)
@@ -171,12 +153,6 @@ def _remove(path):
 
 
 def store_recording(destination, multitrack=False, unused=()):
-    """Mueve la grabación temporal a destination. Devuelve el nombre final, o
-    None si Pd no llegó a grabar nada.
-
-    multitrack: destination es una carpeta (si termina en .wav, se le saca) y
-    adentro quedan "<nombre> - mezcla.wav" y una pista por instrumento. Las
-    pistas de unused (por ejemplo la voz, si no se usó) se descartan."""
     for _ in range(20):
         if os.path.exists(_TEMP_PATH):
             break
@@ -212,9 +188,6 @@ def store_recording(destination, multitrack=False, unused=()):
 
 
 def prepare_recording():
-    """Antes de grabar: crea grabaciones/ y rescata lo que haya quedado de una
-    vez anterior (por un cierre de golpe) como recuperada_<fecha>.wav (y sus
-    pistas). Devuelve False si Pd todavía tiene abierta la anterior."""
     os.makedirs(RECORDINGS_DIR, exist_ok=True)
     stamp = "recuperada_" + default_recording_name()[len("grabacion_"):-len(".wav")]
     leftovers = [(_TEMP_PATH, stamp + ".wav")]

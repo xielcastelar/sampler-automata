@@ -1,6 +1,3 @@
-"""Punto de entrada. Sin argumentos abre la ventana principal; con --mixer,
---voz, --acerca, --guardar o --abrir corre una ventana o un diálogo aparte (así los
-lanza la principal, ver procesos.py)."""
 import json
 import sys
 

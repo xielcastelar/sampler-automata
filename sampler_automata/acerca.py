@@ -1,10 +1,3 @@
-"""Ventana Acerca de: una introducción al proyecto, con dibujos y cuadros.
-
-Corre en su propio proceso (ver procesos.py). El contenido está en ABOUT: una
-lista de bloques que se dibujan una sola vez sobre una superficie alta, y la
-ventana muestra una parte con desplazamiento (rueda, flechas, Re Pág/Av Pág).
-
-En los párrafos, **texto** va en negrita y *texto* en cursiva."""
 import math
 from functools import lru_cache
 
@@ -123,16 +116,12 @@ ABOUT = [
 ]
 
 
-# ------------------------------------------------------------------ texto con negrita y cursiva
-
 @lru_cache(maxsize=None)
 def font(size, bold=False, italic=False):
     return pygame.font.SysFont("monospace", size, bold=bold, italic=italic)
 
 
 def words(text):
-    """Separa el texto en palabras; cada una es una lista de tramos (texto, negrita, cursiva),
-    así la puntuación que sigue a una negrita queda pegada a ella."""
     result, word, piece, bold, italic, i = [], [], "", False, False, 0
 
     def close_piece():
@@ -165,7 +154,6 @@ def words(text):
 
 
 def wrap(text, width, size=15, color=COLOR_TEXT, bold=False, italic=False):
-    """Renglones listos para dibujar: listas de (superficie, x)."""
     space = font(size).size(" ")[0]
     lines, line, x = [], [], 0
     for word in words(text):
@@ -199,8 +187,6 @@ def tinted_cell(surf, rect, color, alpha):
     surf.blit(layer, rect.topleft)
 
 
-# ------------------------------------------------------------------ dibujos
-
 def draw_flow(surf, y, width, items):
     box_w, box_h, gap = 170, 44, 60
     x0 = (width - len(items) * box_w - (len(items) - 1) * gap) // 2
@@ -233,7 +219,7 @@ def draw_neighbours(surf, y, width):
     return 3 * c
 
 
-CENTER_CELL = (2, 0)        # fila, columna de la casilla de ejemplo (borde izquierdo)
+CENTER_CELL = (2, 0)
 
 
 def neighbourhood(cell=CENTER_CELL, n=8):
@@ -251,20 +237,16 @@ def draw_flat_grid(surf, x, y, c=22):
             if (r, k) == CENTER_CELL:
                 pygame.draw.rect(surf, COLOR_GRID, rect.inflate(-6, -6))
             pygame.draw.rect(surf, COLOR_GRID, rect, 1)
-    # los bordes que se unen, en naranja
     pygame.draw.line(surf, COLOR_READ, (x, y - 4), (x, y + 8 * c + 4), 3)
     pygame.draw.line(surf, COLOR_READ, (x + 8 * c, y - 4), (x + 8 * c, y + 8 * c + 4), 3)
     return 8 * c
 
 
 def draw_torus(surf, cx, cy, big=112, small=44, tilt=1.0):
-    """Toroide en alambre con la grilla de 8x8 enrollada: las columnas dan la vuelta
-    grande y las filas la vuelta al tubo. Las caras de atrás no se dibujan."""
     cos_t, sin_t = math.cos(tilt), math.sin(tilt)
-    turn = -math.pi / 2 - math.pi / 8       # la columna 1 queda adelante; la costura con la 8, a su izquierda
+    turn = -math.pi / 2 - math.pi / 8
 
     def point(col, row):
-        """Posición en pantalla y cuánto mira hacia quien observa (positivo = cara visible)."""
         u = turn + col * 2 * math.pi / 8
         v = (row - CENTER_CELL[0] - 0.5) * 2 * math.pi / 8 + math.pi / 3
         ring = big + small * math.cos(v)
@@ -272,7 +254,7 @@ def draw_torus(surf, cx, cy, big=112, small=44, tilt=1.0):
         ny, nz = math.cos(v) * math.sin(u), math.sin(v)
         return (cx + x, cy - (y * cos_t + z * sin_t)), -ny * sin_t + nz * cos_t
 
-    steps = 6       # subdivisiones de cada lado de casilla
+    steps = 6
     near = neighbourhood()
     for r in range(8):
         for k in range(8):
@@ -287,12 +269,12 @@ def draw_torus(surf, cx, cy, big=112, small=44, tilt=1.0):
                 pygame.draw.polygon(surf, (30, 70, 42), poly)
             if (r, k) == CENTER_CELL:
                 pygame.draw.polygon(surf, COLOR_GRID, poly)
-    for r in range(8):      # vueltas grandes (bordes entre filas)
+    for r in range(8):
         line = [point(a / 12, r) for a in range(8 * 12 + 1)]
         for (p, f), (q, g) in zip(line, line[1:]):
             if f > 0 and g > 0:
                 pygame.draw.line(surf, COLOR_GRID, p, q, 1)
-    for k in range(8):      # vueltas al tubo (bordes entre columnas)
+    for k in range(8):
         line = [point(k, a / 12) for a in range(8 * 12 + 1)]
         color = COLOR_READ if k == 0 else COLOR_GRID
         for (p, f), (q, g) in zip(line, line[1:]):
@@ -385,10 +367,7 @@ def draw_table(surf, y, width, head, rows, note):
     return cy - y
 
 
-# ------------------------------------------------------------------ armado
-
 def build_page(width):
-    """Dibuja todo el contenido una vez sobre una superficie alta."""
     page = pygame.Surface((width, 5000))
     page.fill(COLOR_BG)
     y = 0
@@ -419,7 +398,6 @@ def build_page(width):
 
 
 def run_about():
-    """La ventana Acerca de, con desplazamiento si el contenido no entra."""
     listen_to_parent()
     pygame.init()
     screen = open_window(ABOUT_SIZE, "Acerca de")
@@ -432,14 +410,13 @@ def run_about():
     steps = {pygame.K_DOWN: 40, pygame.K_UP: -40, pygame.K_PAGEDOWN: view.h - 40, pygame.K_PAGEUP: 40 - view.h,
              pygame.K_HOME: -10 ** 6, pygame.K_END: 10 ** 6}
     knob_h = max(30, int(view.h * view.h / page.get_height()))
-    bar = pygame.Rect(box.right - 24, view.y, 20, view.h)        # zona de la barra que se puede tocar
-    grab = None                                                  # al arrastrar: dónde se agarró la perilla
+    bar = pygame.Rect(box.right - 24, view.y, 20, view.h)
+    grab = None
 
     def knob_y():
         return view.y + int((view.h - knob_h) * scroll / max_scroll) if max_scroll else view.y
 
     def scroll_for(y):
-        """El desplazamiento que deja la perilla con su borde de arriba en y."""
         return round((y - view.y) / max(view.h - knob_h, 1) * max_scroll)
 
     while True:
@@ -452,9 +429,9 @@ def run_about():
                 scroll -= event.y * 40
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and max_scroll and bar.collidepoint(event.pos):
                 top = knob_y()
-                if top <= event.pos[1] < top + knob_h:           # se agarra la perilla donde se tocó
+                if top <= event.pos[1] < top + knob_h:
                     grab = event.pos[1] - top
-                else:                                            # en el riel: la perilla salta ahí
+                else:
                     grab = knob_h // 2
                     scroll = scroll_for(event.pos[1] - grab)
             elif event.type == pygame.MOUSEMOTION and grab is not None:
@@ -466,7 +443,7 @@ def run_about():
         screen.fill(COLOR_BG)
         draw_window_frame(screen, "Acerca de", title_font)
         screen.blit(page, view.topleft, (0, scroll, view.w, view.h))
-        if max_scroll:      # barra de desplazamiento: se arrastra la perilla o se toca el riel
+        if max_scroll:
             pygame.draw.rect(screen, COLOR_SEPARATOR, (box.right - 16, view.y, 4, view.h))
             width = 8 if grab is not None or bar.collidepoint(pygame.mouse.get_pos()) else 4
             pygame.draw.rect(screen, COLOR_GRID, (box.right - 14 - width // 2, knob_y(), width, knob_h))

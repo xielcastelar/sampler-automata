@@ -1,5 +1,3 @@
-"""Ventana Mixer (Acerca de está en acerca.py). Cada una corre en su propio proceso
-(ver procesos.py)."""
 import json
 
 import pygame
@@ -21,12 +19,6 @@ def _fonts():
 
 
 def run_mixer(state):
-    """Un fader vertical por canal (0..100: Kick, Snare, Hihat, Voz y Master),
-    la salida de audio de Pd y el interruptor que muestra u oculta el patch.
-
-    state: {"levels": {canal: nivel}, "devices": [...], "device": índice o -1, "patch": 0/1}.
-    Le avisa a la ventana principal (imprimiendo) "Kick 80", "audio 2", "patch 1";
-    la principal le contesta "patch 0" o "devices <json>"."""
     from_parent = listen_to_parent()
     pygame.init()
     screen = open_window(MIXER_SIZE, "Mixer")
@@ -104,7 +96,7 @@ def run_mixer(state):
             cx = centers[name]
             t = render(title_font, name, COLOR_TEXT)
             screen.blit(t, (cx - t.get_width() // 2, box.y + 44))
-            if i:       # separador; más marcado antes de Master
+            if i:
                 x = box.x + col_w * i
                 master = name == "Master"
                 pygame.draw.line(screen, COLOR_DIM if master else COLOR_SEPARATOR, (x, box.y + 40),

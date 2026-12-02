@@ -1,11 +1,3 @@
-"""Pure Data: encontrarlo, abrirlo oculto con el patch, cerrarlo y conocer sus
-salidas de audio.
-
-Pd se abre con el complemento de pd_gui/, que oculta la consola y el patch (el
-interruptor "Patch" del Mixer lo muestra) y hace que cerrar la ventana del
-patch solo la oculte. Si al arrancar el puerto 9000 ya está ocupado, se asume
-que Pd ya está abierto a mano y se usa ese.
-"""
 import os
 import shutil
 import socket
@@ -18,7 +10,6 @@ from .procesos import CREATE_NO_WINDOW, close_with_this_process
 
 
 def find_pd(custom=""):
-    """Ruta de pd.exe: la indicada en las preferencias o la de una instalación habitual."""
     candidates = [custom]
     for base in (os.environ.get("ProgramFiles", r"C:\Program Files"),
                  os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
@@ -64,7 +55,6 @@ def ascii_project_dir():
 
 
 def start(pd_exe):
-    """Abre Pd con el patch y el complemento; se cierra solo si este proceso termina."""
     folder = ascii_project_dir()
     proc = subprocess.Popen([pd_exe, "-path", os.path.join(folder, "pd_gui"),
                              "-open", os.path.join(folder, os.path.basename(PATCH_FILE))], cwd=folder)
@@ -73,7 +63,6 @@ def start(pd_exe):
 
 
 def stop(proc):
-    """Le pide a Pd que se cierre (/quit) y, si no lo hace en 2 s, lo termina."""
     if proc is None or proc.poll() is not None:
         return
     osc.send("/quit")
@@ -84,8 +73,6 @@ def stop(proc):
 
 
 def audio_outputs(pd_exe):
-    """Salidas de audio que ve Pd con la API de sus preferencias, en el orden
-    que usa "audio-dialog" (empieza en 0). Lista vacía si no se pudo."""
     console = os.path.join(os.path.dirname(pd_exe), "pd.com")
     try:
         result = subprocess.run([console if os.path.isfile(console) else pd_exe,
@@ -106,7 +93,6 @@ def audio_outputs(pd_exe):
 
 
 def prefs_output_name():
-    """Salida de audio guardada en las preferencias de Pd (registro de Windows)."""
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Pure-Data") as key:
@@ -120,12 +106,10 @@ def short_device_name(name):
 
 
 def device_key(name):
-    """Para comparar nombres de dispositivos aunque las tildes vengan mal codificadas."""
     return "".join(ch for ch in name.lower() if ch.isascii() and ch.isalnum())
 
 
 def find_device(outputs, name):
-    """Índice de la salida llamada name (o -1)."""
     keys = [device_key(o) for o in outputs]
     key = device_key(name or "")
     return keys.index(key) if key and key in keys else -1

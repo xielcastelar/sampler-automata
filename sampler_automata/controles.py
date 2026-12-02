@@ -1,8 +1,3 @@
-"""Controles y texto: slider, interruptor, selector desplegable y botones.
-
-Optimización: render() guarda los textos ya dibujados (la mayoría se repiten
-cuadro a cuadro), así pygame no rasteriza la misma frase 60 veces por segundo.
-"""
 import sys
 
 import pygame
@@ -12,9 +7,7 @@ from .constantes import COLOR_BG, COLOR_DIM, COLOR_GRID, COLOR_TEXT, MARGIN, TIT
 _text_cache = {}
 
 
-# ---- Ventanas: el logo de la web y la barra de título negra con letras blancas ----
 def logo(size=32):
-    """El logo: un cuadro con borde blanco y una grilla de 3x3 con las esquinas y el centro vivos."""
     surface = pygame.Surface((size, size))
     surface.fill(COLOR_BG)
     border = max(1, size // 16)
@@ -30,16 +23,15 @@ def logo(size=32):
 
 
 def dark_title_bar():
-    """Windows: barra de título negra con letras blancas (en Windows 10, al menos en modo oscuro)."""
     if sys.platform != "win32":
         return
     try:
         import ctypes
         hwnd = pygame.display.get_wm_info()["window"]
         dwm = ctypes.windll.dwmapi
-        for attribute, value in ((20, 1),            # DWMWA_USE_IMMERSIVE_DARK_MODE
-                                 (35, 0x000000),     # DWMWA_CAPTION_COLOR (Windows 11): negro
-                                 (36, 0xFFFFFF)):    # DWMWA_TEXT_COLOR (Windows 11): blanco
+        for attribute, value in ((20, 1),
+                                 (35, 0x000000),
+                                 (36, 0xFFFFFF)):
             v = ctypes.c_int(value)
             dwm.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(v), ctypes.sizeof(v))
     except (AttributeError, OSError, KeyError):
@@ -47,7 +39,6 @@ def dark_title_bar():
 
 
 def open_window(size, title):
-    """Abre (o cambia de tamaño) la ventana con el título, el logo y la barra negra."""
     pygame.display.set_caption(title)
     pygame.display.set_icon(logo())
     screen = pygame.display.set_mode(size)
@@ -56,11 +47,10 @@ def open_window(size, title):
 
 
 def render(font, text, color):
-    """Superficie del texto, desde la caché si ya se dibujó."""
     key = (id(font), text, color)
     surface = _text_cache.get(key)
     if surface is None:
-        if len(_text_cache) > 3000:          # p. ej. el reloj de la grabación: no crece sin fin
+        if len(_text_cache) > 3000:
             _text_cache.clear()
         surface = _text_cache[key] = font.render(text, True, color)
     return surface
@@ -75,7 +65,6 @@ def blit_centered_y(screen, surface, x, rect):
 
 
 def fit_text(font, text, width):
-    """Acorta text con "…" hasta que entre en width píxeles."""
     while font.size(text)[0] > width and len(text) > 1:
         text = text[:-2] + "…"
     return text
@@ -88,14 +77,12 @@ def draw_button(screen, rect, font, label, pressed):
 
 
 def draw_titled_box(screen, rect, font, title):
-    """Cuadro con el título en una franja blanca (como "Leyes")."""
     pygame.draw.rect(screen, COLOR_GRID, rect, 1)
     pygame.draw.rect(screen, COLOR_GRID, (rect.x, rect.y, rect.w, TITLE_H))
     draw_text(screen, title, font, COLOR_BG, (rect.x + 12, rect.y + 5))
 
 
 def draw_window_frame(screen, title, font):
-    """Marco de las ventanas aparte. El cierre lo da la ventana de Windows."""
     box = screen.get_rect().inflate(-2 * MARGIN, -2 * MARGIN)
     draw_titled_box(screen, box, font, title)
     return box
@@ -108,7 +95,6 @@ def draw_arrow(screen, cx, cy, up, color=COLOR_TEXT):
 
 
 def draw_open_icon(screen, x, y, color=COLOR_TEXT):
-    """Ícono "abre una ventana": un cuadradito con una flecha que sale."""
     pygame.draw.rect(screen, color, (x - 6, y - 4, 12, 10), 1)
     pygame.draw.line(screen, color, (x - 1, y + 1), (x + 8, y - 8), 2)
     pygame.draw.line(screen, color, (x + 3, y - 8), (x + 8, y - 8), 2)
@@ -120,8 +106,6 @@ def clicked(event, rect):
 
 
 class Slider:
-    """Slider horizontal de enteros entre vmin y vmax."""
-
     def __init__(self, x, y, width, vmin, vmax, value):
         self.track = pygame.Rect(x, y, width, 4)
         self.vmin, self.vmax = vmin, vmax
@@ -136,7 +120,6 @@ class Slider:
         self.value = int(round(self.vmin + ratio * (self.vmax - self.vmin)))
 
     def handle_event(self, event):
-        """Devuelve True si el evento fue suyo."""
         if clicked(event, self.track.inflate(24, 28)):
             self.dragging = True
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1 and self.dragging:
@@ -155,8 +138,6 @@ class Slider:
 
 
 class Switch:
-    """Interruptor deslizante."""
-
     def __init__(self, x, y, color, on=True):
         self.rect = pygame.Rect(x, y, 36, 18)
         self.color = color
@@ -180,13 +161,6 @@ class Switch:
 
 
 class Dropdown:
-    """Selector desplegable.
-
-    options: lista, o función que la devuelve (se relee al abrirse, por ejemplo
-    una carpeta). marker: color del punto que marca la opción elegida. action:
-    opción extra al final que no se elige sino que pide algo ("+ Cargar
-    sample..."); al tocarla, handle_event deja action_chosen en True."""
-
     def __init__(self, rect, options, value, font, marker=None, action=None):
         self.rect = pygame.Rect(rect)
         self._source = options
@@ -203,8 +177,6 @@ class Dropdown:
         return options + ([self.action] if self.action else [])
 
     def _option_rects(self):
-        """Hacia abajo, o hacia arriba si no entra. Más ancha que el selector si
-        hace falta para los nombres largos, pero nunca más que la ventana."""
         h, n = self.rect.h, len(self.options)
         surface = pygame.display.get_surface()
         width = max([self.rect.w] + [self.font.size(o)[0] + 40 for o in self.options])
@@ -213,8 +185,6 @@ class Dropdown:
         return [pygame.Rect(self.rect.x, top + i * h, width, h) for i in range(n)]
 
     def handle_event(self, event):
-        """True si el evento fue suyo. Abierto, se queda con cualquier click:
-        elige una opción o se cierra. changed: se eligió una opción distinta."""
         self.changed = self.action_chosen = False
         if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
             return False
@@ -243,7 +213,6 @@ class Dropdown:
         draw_arrow(screen, self.rect.right - (16 if big else 13), self.rect.centery, self.open)
 
     def draw_options(self, screen):
-        """La lista desplegada. Va al final, por encima de todo."""
         if not self.open:
             return
         mouse = pygame.mouse.get_pos()
@@ -252,7 +221,7 @@ class Dropdown:
             is_action = self.action and option == self.action
             pygame.draw.rect(screen, COLOR_GRID if lit else COLOR_BG, rect)
             pygame.draw.rect(screen, COLOR_GRID, rect, 1)
-            if is_action and not lit:              # línea gruesa: separa la acción de la lista
+            if is_action and not lit:
                 pygame.draw.line(screen, COLOR_GRID, rect.topleft, (rect.right - 1, rect.y), 2)
             color = COLOR_BG if lit else (COLOR_TEXT if option == self.value or is_action else COLOR_DIM)
             blit_centered_y(screen, render(self.font, fit_text(self.font, option, rect.w - 34), color),

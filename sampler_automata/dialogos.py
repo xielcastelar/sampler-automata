@@ -1,6 +1,3 @@
-"""Diálogos "Guardar como" y "Abrir" de Windows (tkinter). Corren en un proceso
-aparte para que la ventana principal siga atendiendo a Pd mientras están
-abiertos; imprimen el resultado y terminan."""
 import json
 import sys
 
