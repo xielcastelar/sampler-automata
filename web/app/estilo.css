@@ -165,23 +165,55 @@ table.law td { padding: 3px 6px; }
 .seg span { padding: 3px 12px; } .seg span + span { border-left: 1px solid #fff; }
 .seg .on { background: #fff; color: #000; }
 
-/* ---- Celular ---- */
+/* ---- Celular: todo en una columna (lectura, matriz, partitura, transporte, BPM y grilla, botones) ---- */
 @media (max-width: 700px) {
-  .stage { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-  .rail { order: 2; flex-direction: row; justify-content: space-around; border-right: none; border-top: 1px solid #fff; padding: 6px 4px; gap: 4px; }
-  .ico { width: 52px; height: 48px; }
+  .stage { display: flex; flex-direction: column; }
+  .center { order: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 0;
+            --drawer: 0px;
+            /* la matriz: todo el ancho, o lo que deja libre el resto de la columna */
+            --s: min(100vw - 8px, 100vh - 330px); --s: min(100vw - 8px, 100dvh - 330px); }
+  .center:has(.board.no-score) { --s: min(100vw - 8px, 100vh - 222px); --s: min(100vw - 8px, 100dvh - 222px); }
+  .center.open, .center.open:has(.board.no-score) { --s: min(100vw - 8px, 100vh - 380px); --s: min(100vw - 8px, 100dvh - 380px); }
+  .meters { order: 2; } .rail { order: 3; }
+
+  .corner { position: static; height: 20px; line-height: 20px; font-size: 13px; flex: none; }
+  .board, .board.no-score { position: static; transform: none; flex-direction: column; align-items: center; gap: 8px; --s: inherit; }
+  canvas.grid { touch-action: none; }
+  .score { width: calc(100vw - 24px); height: auto; grid-template-columns: 46px repeat(8, 1fr); grid-template-rows: repeat(4, 24px); }
+  .score > div { border-top: 1px solid var(--sep); }
+  .score > div:nth-child(-n+9) { border-top: none; }
+  .score .ln { justify-content: flex-start; padding-left: 6px; font: bold 11px var(--mono); color: var(--c); border-right: 1px solid var(--sep); }
+  .score .ln.off { color: var(--dim); }
+  .score .vfx { font-size: 11px; }
+  .score .dot { width: 12px; height: 12px; }
+
+  .dock { position: static; transform: none; width: calc(100vw - 24px); gap: 5px; padding: 5px; flex: none; margin-top: auto; margin-bottom: 8px; }
+  .dock .play, .dock .dbtn { flex: 1; min-width: 0; width: auto; height: 40px; }
+  .dock .play { flex: 1.4; }
+  .dock .bits { display: none; }
+
+  /* BPM y grilla: una franja con el deslizador acostado */
+  .meters { flex-direction: row; align-items: center; gap: 12px; padding: 0 12px; height: 48px; flex: none; border-left: none; border-top: 1px solid #fff; }
+  .meters .bpm { display: flex; align-items: baseline; gap: 6px; font-size: 20px; min-width: 76px; }
+  .meters .bpm small { margin: 0; }
+  .vslider { flex: 1; width: auto; height: 4px; margin: 0; border-width: 12px 0; cursor: ew-resize; }
+  .vslider::before { top: 0; bottom: 0; right: auto; width: var(--v, 21%); height: auto; }
+  .vslider i { left: var(--v, 21%); top: -7px; bottom: auto; margin: 0 0 0 -9px; }
+  .meters .lv { display: none; }
+  .meters .glab { margin-left: 0; }
+  .meters .seg span { padding: 6px 12px; }
+
+  .rail { flex-direction: row; justify-content: space-between; border-right: none; border-top: 1px solid #fff; padding: 6px; gap: 4px; flex: none; }
+  .ico { flex: 1; min-width: 0; width: auto; height: 46px; font-size: 9px; letter-spacing: -.4px; overflow: hidden; }
   .rail .logo, .rail .spacer, .rail .sep { display: none; }
-  .meters { display: none; }
-  .center.open { --drawer: 0px; }
-  .corner { font-size: 12px; }
-  .board, .board.no-score { left: 50%; top: 40px; margin-left: 26px; flex-direction: column; gap: 8px; --s: calc(100vw - 74px); }
-  .score, .board.no-score .score { width: var(--s); height: auto; grid-template-columns: repeat(8, 1fr); grid-template-rows: none; display: grid; }
-  .score > div { height: 26px; border-top: none; }
-  .drawer { left: 0; right: 0; width: auto; top: auto; bottom: 0; max-height: 44%; border-width: 1px 0 0; }
+
+  /* el cajón ocupa lo que hay debajo de la matriz; el BPM vuelve al cerrarlo */
+  .drawer { left: 0; right: 0; width: auto; top: calc(44px + var(--s)); bottom: 0; border-width: 1px 0 0; }
+  .center.open .score, .center.open .dock { display: none; }
+  .stage:has(.center.open) .meters { display: none; }
+  .ft { height: 140px; }
   .aboutwin { top: 0; bottom: 0; width: 100%; border-width: 0; }
   .abscroll { padding: 12px 14px; }
-  .center.open .score, .center.open .dock { display: none; }
-  .dock { left: 50%; bottom: 10px; gap: 6px; } .dock .seg, .dock .bits, .dock .glab { display: none; }
 }
 
 /* ---- Controles de verdad ---- */
@@ -223,3 +255,4 @@ button:disabled { opacity: .4; cursor: default; }
 .ico.rec.recording svg { fill: #000; }
 .take a { text-decoration: none; }
 .startbox a { color: #fff; }
+.gridsel { display: flex; align-items: center; gap: 8px; }

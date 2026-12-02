@@ -257,11 +257,13 @@
   }
 
   // ---------------------------------------------------------------- deslizadores (BPM y faders)
-  // Arrastrar en vertical: abajo el mínimo, arriba el máximo.
+  // Arrastrar en vertical: abajo el mínimo, arriba el máximo. Si el deslizador está acostado
+  // (el del BPM en el celular), a la izquierda el mínimo.
   function dragVertical(el, onValue) {
     const set = e => {
       const b = el.getBoundingClientRect();
-      onValue(Math.max(0, Math.min(1, (b.bottom - e.clientY) / b.height)));
+      const f = b.width > b.height ? (e.clientX - b.left) / b.width : (b.bottom - e.clientY) / b.height;
+      onValue(Math.max(0, Math.min(1, f)));
     };
     el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); set(e); el.onpointermove = set; });
     el.addEventListener("pointerup", () => { el.onpointermove = null; });
@@ -316,10 +318,11 @@
     const cur = step - w0;
     let html = "";
     if (phone.matches) {
-      lanes.forEach(([name, color, active, cells]) => cells.forEach((cell, i) => {
-        html += `<div>${i === 0 ? `<span class="lab ${active ? "" : "off"}" style="--c:${color}">${name}</span>` : ""}${cell}</div>`;
-      }));
-      if (cur >= 0) html += `<span class="playhead" style="left:calc(100% / 8 * ${cur}); width:calc(100% / 8)"></span>`;
+      lanes.forEach(([name, color, active, cells]) => {
+        html += `<div class="ln ${active ? "" : "off"}" style="--c:${color}">${name}</div>` +
+          cells.map(cell => `<div class="${name === "Voz" ? "vz" + (vc.on ? " on" : "") : ""}">${cell}</div>`).join("");
+      });
+      if (cur >= 0) html += `<span class="playhead" style="left:calc(46px + (100% - 46px) / 8 * ${cur}); width:calc((100% - 46px) / 8)"></span>`;
     } else {
       html += `<div class="hd"></div>` + lanes.map(([name, color, active]) =>
         `<div class="hd ${active ? "" : "off"}" style="--c:${color}">${name}</div>`).join("");
@@ -463,6 +466,10 @@
   $("about-ico").onclick = () => showAbout(!$("aboutwin").classList.contains("on"));
   $("aclose").onclick = () => showAbout(false);
   window.addEventListener("resize", redraw);
+  // En el celular el selector de grilla va en la franja del BPM; en la computadora, en el transporte.
+  function placeGridSelector() { (phone.matches ? $("meters") : document.querySelector(".dock")).appendChild($("gridsel")); redraw(); }
+  phone.addEventListener("change", placeGridSelector);
+  placeGridSelector();
 
   // ---------------------------------------------------------------- arranque
   // El audio se crea con el primer clic (el navegador no deja antes).
